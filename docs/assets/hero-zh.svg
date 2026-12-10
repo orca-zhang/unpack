@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="440" viewBox="0 0 1200 440" role="img" aria-labelledby="title desc" lang="zh-CN">
   <title id="title">Unpack — 看清每一层</title>
-  <desc id="desc">Unpack 2.0 可执行文件壳分析工具，采用 Rust 核心与兼容 Go SDK。22 种内置格式，5 个原生解码器。分层图展示 GZIP、XZ、UPX 与解包结果。</desc>
+  <desc id="desc">Unpack 2.0 可执行文件壳分析工具，采用 Rust 核心与兼容 Go SDK。110 种内置格式，5 个原生解码器。分层图展示 GZIP、XZ、UPX 与解包结果。</desc>
   <defs>
     <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
       <path d="M32 0H0V32" fill="none" stroke="#a7dec1" stroke-opacity=".06" />
@@ -29,7 +29,7 @@
     <text x="52" y="238" fill="#b6edcb" font-size="66" font-weight="700" letter-spacing="-2.5">每一层。</text>
     <text x="55" y="282" fill="#a3bfb7" font-size="18">可执行文件壳分析，基于 Rust 构建。</text>
     <path d="M54 319H596" stroke="#33564c" />
-    <text x="54" y="356" fill="#f1f8f2" font-size="28" font-weight="700">22</text>
+    <text x="54" y="356" fill="#f1f8f2" font-size="28" font-weight="700">110</text>
     <text x="100" y="354" fill="#a3bfb7" font-size="13">种内置格式</text>
     <path d="M229 337V377" stroke="#33564c" />
     <text x="252" y="356" fill="#f1f8f2" font-size="28" font-weight="700">5</text>

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unpack — 可执行文件壳识别与逐层解包</title>
+  <meta name="description" content="Unpack: Rust 核心的可执行文件加壳识别与逐层解包工具，支持 GZIP/ZLIB/XZ/LZMA/AP32/UPX 解码、静态 PE 恢复，提供 CLI、Rust 库、Go SDK（purego / cgo）与 AI Agent SKILL.md。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2310b981'/%3E%3Cpath d='M14 26 32 16l18 10-18 10Z' fill='%23fff'/%3E%3Cpath d='M14 34v6l18 10V44Zm36 0v6L32 50V44Z' fill='%23d1fae5'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="site.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="28" height="28">
+            <rect width="32" height="32" rx="9" fill="#10b981"/>
+            <path d="M7 13 16 8l9 5-9 5Z" fill="#fff"/>
+            <path d="M7 17v3l9 5v-3Zm18 0v3l-9 5v-3Z" fill="#d1fae5"/>
+          </svg>
+        </span>
+        <span class="brand-wordmark">Unpack</span>
+        <span class="brand-ver">v2.0.0</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#top" class="active" data-i18n="nav_home">首页</a>
+        <a href="#formats" data-i18n="nav_formats">支持格式</a>
+        <a href="#engine" data-i18n="nav_engine">处理流程</a>
+        <a href="#oneliner" data-i18n="nav_cli">一句话 CLI</a>
+        <a href="#sdk" data-i18n="nav_sdk">SDK</a>
+        <a href="#agent" data-i18n="nav_agent">AI Agent</a>
+      </nav>
+      <div class="nav-actions">
+        <button id="langBtn" class="icon-btn lang-text-btn" type="button" aria-label="Language">EN</button>
+        <a href="https://github.com/orca-zhang/unpack" target="_blank" rel="noopener" class="icon-btn" title="GitHub" aria-label="GitHub">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M12 1.27a11 11 0 0 0-3.48 21.46c.55.09.73-.24.73-.53v-1.85c-3.03.66-3.67-1.45-3.67-1.45-.5-1.26-1.21-1.6-1.21-1.6-.99-.68.07-.67.07-.67 1.09.08 1.67 1.12 1.67 1.12.97 1.66 2.54 1.18 3.16.9.1-.7.38-1.18.69-1.45-2.42-.27-4.96-1.21-4.96-5.38 0-1.19.42-2.16 1.12-2.92-.11-.28-.49-1.39.11-2.89 0 0 .92-.29 3 1.12a10.4 10.4 0 0 1 5.5 0c2.08-1.41 3-1.12 3-1.12.6 1.5.22 2.61.11 2.89.7.76 1.12 1.73 1.12 2.92 0 4.18-2.54 5.11-4.97 5.37.39.34.74 1.01.74 2.03v3.01c0 .29.19.63.74.53A11 11 0 0 0 12 1.27Z"/></svg>
+        </a>
+        <button id="themeToggle" class="icon-btn" type="button" title="Toggle theme" aria-label="Toggle theme">
+          <svg class="sun-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+          <svg class="moon-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>
+        </button>
+        <a href="https://github.com/orca-zhang/unpack/releases" target="_blank" rel="noopener" class="pill-btn pill-btn-sm"><span data-i18n="nav_btn_dl">下载</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-bg-layer" aria-hidden="true"><div class="hero-glow"></div></div>
+      <div class="container hero-inner">
+        <h1 class="hero-title" data-i18n="hero_title">看清每一层</h1>
+        <p class="hero-subtitle" data-i18n="hero_subtitle">Rust 核心的可执行文件壳识别与逐层解包工具。原生解码 GZIP / ZLIB / XZ / LZMA / AP32，对接官方 UPX，记录每一层的识别依据。全程不执行待分析程序。</p>
+        <div class="hero-cta-wrap">
+          <div class="cta-pill-group">
+            <a class="cta-main-part" href="#install"><span data-i18n="hero_cta">快速开始</span></a>
+          </div>
+          <div class="hero-sub-links">
+            <a href="#formats" class="sub-link" data-i18n="hero_sublink_formats">浏览全部支持格式</a>
+            <span class="dot-sep">·</span>
+            <a href="/SKILL.md" target="_blank" class="sub-link" data-i18n="hero_sublink_skill">在线查看 AI Agent SKILL.md</a>
+          </div>
+        </div>
+        <div class="stat-strip">
+          <div><strong id="statTotal">—</strong><span data-i18n="stat_total">内置格式</span></div>
+          <div><strong id="statDecode">—</strong><span data-i18n="stat_decode">完整解码</span></div>
+          <div><strong id="statRecovery">—</strong><span data-i18n="stat_recovery">静态 PE 恢复</span></div>
+          <div><strong id="statDetect">—</strong><span data-i18n="stat_detect">仅识别</span></div>
+        </div>
+        <div class="hero-stage">
+          <div class="app-window demo-window">
+            <div class="app-topbar">
+              <div class="window-dots"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span></div>
+              <div class="app-title-bar">unpack · GZIP › XZ › UPX › PE</div>
+              <div class="app-topbar-icons"><span class="mini-pill">SHA-256 ✓</span></div>
+            </div>
+            <img id="demoGif" src="demo-zh.gif" alt="Unpack CLI demo" width="1040" height="640" loading="eager" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="install" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="ins_eyebrow">安装</span>
+          <h2 data-i18n="ins_title">三行命令开始使用</h2>
+          <p data-i18n="ins_desc">需要 Rust 1.85+。解包 UPX 文件还需安装官方 UPX。</p>
+        </div>
+        <div class="install-bar">
+          <div class="install-bar-head"><span>Shell</span><button class="copy-chip" type="button" data-copy-target="installCode" data-i18n="copy_btn">复制</button></div>
+<pre id="installCode" class="code-line">cargo install --git https://github.com/orca-zhang/unpack --locked
+unpack detect packed.exe
+unpack packed.exe restored.exe</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="formats" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="fmt_eyebrow">支持格式</span>
+          <h2 data-i18n="fmt_title">按真实能力分级</h2>
+          <p data-i18n="fmt_desc">完整解码直接还原内容；静态恢复需显式 --recover，仅修补 PE 入口与结构，不保证可运行；仅识别不提供解包。点击格式名访问官网或项目主页。</p>
+        </div>
+        <div class="fmt-toolbar">
+          <input id="fmtSearch" type="search" class="fmt-search" placeholder="搜索格式、节名或签名…" data-i18n-placeholder="fmt_search" />
+          <div class="fmt-filters" role="tablist">
+            <button class="fmt-filter active" data-tier="all" data-i18n="tier_all">全部</button>
+            <button class="fmt-filter" data-tier="unpack" data-i18n="tier_unpack">完整解码</button>
+            <button class="fmt-filter" data-tier="recovery" data-i18n="tier_recovery">静态恢复</button>
+            <button class="fmt-filter" data-tier="detect_only" data-i18n="tier_detect">仅识别</button>
+          </div>
+        </div>
+        <div id="fmtGrid" class="fmt-grid"></div>
+        <p id="fmtEmpty" class="fmt-empty" hidden data-i18n="fmt_empty">没有匹配的格式</p>
+      </div>
+    </section>
+
+    <section id="engine" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="eng_eyebrow">处理流程</span>
+          <h2 data-i18n="eng_title">识别 → 逐层处理 → 校验结果</h2>
+          <p data-i18n="eng_desc">Rust 库、命令行与 Go SDK 共享同一核心；每层都受大小与深度限制，并输出识别依据与告警。</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card"><div class="feat-badge feat-emerald">01 · Native</div><h3 data-i18n="f1_title">原生解码</h3><p data-i18n="f1_desc">GZIP 多成员、ZLIB、XZ（BCJ / delta）、LZMA-Alone 与 aPLib AP32 容器，纯 Rust 实现。</p></article>
+          <article class="feature-card"><div class="feat-badge feat-sky">02 · UPX</div><h3 data-i18n="f2_title">官方 UPX 后端</h3><p data-i18n="f2_desc">调用官方 upx 解包 PE / ELF / Mach-O，已用 5.1.0 真实样本验证。</p></article>
+          <article class="feature-card"><div class="feat-badge feat-amber">03 · Recovery</div><h3 data-i18n="f3_title">静态 PE 恢复</h3><p data-i18n="f3_desc">显式开启后定位 OEP、修补节权限与导入表；仅做静态修复，不承诺程序可运行。</p></article>
+          <article class="feature-card"><div class="feat-badge feat-slate">04 · Detect</div><h3 data-i18n="f4_title">仅识别</h3><p data-i18n="f4_desc">VM 保护器、.NET 混淆器、Python 打包器、安装器与 DRM：给出识别依据，解包时明确返回不支持。</p></article>
+          <article class="feature-card"><div class="feat-badge feat-violet">Layers</div><h3 data-i18n="f5_title">多层递归与历史</h3><p data-i18n="f5_desc">自动逐层展开（深度上限 1024），每层记录格式、版本与支持级别。</p></article>
+          <article class="feature-card"><div class="feat-badge feat-emerald">Safety</div><h3 data-i18n="f6_title">不执行样本</h3><p data-i18n="f6_desc">纯静态分析；输出原子写入且拒绝覆盖输入文件，默认 256 MiB 大小上限。</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="oneliner" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow" data-i18n="cli_eyebrow">命令行体验</span>
+          <h2 data-i18n="cli_title">一句话调用</h2>
+          <p data-i18n="cli_desc">参考 filens / drj：一个字符串说清意图，中英文皆可，也支持标准输入管道；传统参数写法同样可用。</p>
+        </div>
+        <div class="cli-cards">
+          <div class="cli-card"><div class="cli-card-top"><span class="cli-label" data-i18n="cli_c1">一句话解包（中/英文皆可）</span><button class="copy-chip" type="button" data-copy="unpack 'unpack &quot;packed.exe&quot; to &quot;restored.exe&quot; as json'" data-i18n="copy_btn">复制</button></div><pre class="code-block">unpack 'unpack "packed.exe" to "restored.exe" as json'
+unpack '解包 "packed.exe" 到 "restored.exe"'</pre></div>
+          <div class="cli-card"><div class="cli-card-top"><span class="cli-label" data-i18n="cli_c2">一句话识别 / 修复</span><button class="copy-chip" type="button" data-copy="unpack 'what packer is &quot;app.exe&quot;'" data-i18n="copy_btn">复制</button></div><pre class="code-block">unpack 'what packer is "app.exe"'
+unpack '修复 "old.exe" 保存为 "fixed.exe"'</pre></div>
+          <div class="cli-card"><div class="cli-card-top"><span class="cli-label" data-i18n="cli_c3">管道与传统参数</span><button class="copy-chip" type="button" data-copy="echo 'detect &quot;app.exe&quot; as json' | unpack" data-i18n="copy_btn">复制</button></div><pre class="code-block">echo 'detect "app.exe" as json' | unpack
+unpack --recover old.exe fixed.exe</pre></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="sdk" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Go SDK</span>
+          <h2 data-i18n="sdk_title">purego 或 cgo，二选一</h2>
+          <p data-i18n="sdk_desc">CGO_ENABLED=0 时通过 purego 运行时加载 Rust 动态库；CGO_ENABLED=1 时静态链接。</p>
+        </div>
+        <div class="agent-code">
+          <div class="code-header"><span class="mono">main.go</span><span class="tag-emerald">Go 1.21.5+</span></div>
+<pre class="code-json">result, err := unpack.UnpackAll("packed.exe")
+if err != nil { panic(err) }
+for _, layer := range result.History {
+    fmt.Println(layer.PackerName, layer.Support)
+}</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="agent" class="section">
+      <div class="container agent-grid">
+        <div class="agent-copy">
+          <span class="eyebrow" data-i18n="agent_eyebrow">AI Agent 原生集成</span>
+          <h2 data-i18n="agent_title">开箱即用的 SKILL.md</h2>
+          <p data-i18n="agent_desc">规定直接调用 unpack detect / unpack FILE [OUTPUT] 或一句话字符串，禁止先跑 help 或 hex dump；LZMA-Alone 与损坏样本各只重试一次，未授权不加 --force。</p>
+          <div class="agent-btns">
+            <a href="/SKILL.md" target="_blank" class="pill-btn pill-btn-md" data-i18n="agent_view_skill">查看 /SKILL.md</a>
+          </div>
+        </div>
+        <div class="agent-code">
+          <div class="code-header"><span class="mono">unpack --json packed.exe out.exe</span><span class="tag-emerald">exit 0</span></div>
+<pre class="code-json">{
+  "protocol": 1,
+  "history": [
+    { "packer_name": "GZIP", "layer": 1, "support": "unpack" },
+    { "packer_name": "XZ",   "layer": 2, "support": "unpack" },
+    { "packer_name": "UPX",  "layer": 3, "support": "unpack" }
+  ],
+  "warnings": []
+}</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-left"><strong>Unpack</strong><span>·</span><span data-i18n="footer_license">MIT 开源协议</span><span>·</span><a href="https://github.com/orca-zhang/unpack" target="_blank" rel="noopener">orca-zhang/unpack</a></div>
+      <div class="footer-links">
+        <a href="https://github.com/orca-zhang/unpack" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/orca-zhang/unpack/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="/SKILL.md" target="_blank">SKILL.md</a>
+      </div>
+    </div>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>

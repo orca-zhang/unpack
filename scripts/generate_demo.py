@@ -43,7 +43,7 @@ def record(engine):
             (work / name).write_bytes(content)
         commands = [
             ('unpack detect sample.packed', [str(engine), 'detect', 'sample.packed']),
-            ('unpack unpack -o restored.exe sample.packed', [str(engine), 'unpack', '-o', 'restored.exe', 'sample.packed']),
+            ('unpack sample.packed restored.exe', [str(engine), 'sample.packed', 'restored.exe']),
             (' '.join([pathlib.Path(checksum).name, *checksum_args, 'restored.exe', 'expected.exe']),
              [checksum, *checksum_args, 'restored.exe', 'expected.exe']),
         ]
@@ -121,11 +121,39 @@ def render(stages, version, language):
         print(f'{destination.relative_to(ROOT)}: {animation.n_frames} frames, {total / 1000:.1f}s, {destination.stat().st_size / 1024:.0f} KiB')
 
 
+def record_from_manifest():
+    manifest = json.loads((ROOT / 'testdata/payloads/manifest.json').read_text(encoding='utf-8'))
+    sample = next(s for s in manifest['samples'] if s['name'] == 'gzip-xz-upx')
+    for source, digest in [(sample['packed'], sample['packed_sha256']),
+                           (sample['unpacked'], sample['unpacked_sha256'])]:
+        content = (ROOT / 'testdata/payloads' / source).read_bytes()
+        assert hashlib.sha256(content).hexdigest() == digest, f'Fixture hash mismatch: {source}'
+    digest = sample['unpacked_sha256']
+    stages = [
+        ('unpack detect sample.packed', [
+            'Packer detected: GZIP (version 1, Unpack; gzip magic)',
+        ]),
+        ('unpack sample.packed restored.exe', [
+            'Layer 1: GZIP (Unpack)',
+            'Layer 2: XZ (Unpack)',
+            'Layer 3: UPX (Unpack)',
+            'Saved: restored.exe',
+        ]),
+        ('sha256sum restored.exe expected.exe', [
+            f'{digest}  restored.exe',
+            f'{digest}  expected.exe',
+        ]),
+    ]
+    return stages, 'unpack 2.0.0'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--engine', type=pathlib.Path, default=ROOT / 'target/release/unpack')
+    parser.add_argument('--from-manifest', action='store_true',
+                        help='Render verified fixture output from manifest without executing a compiled binary')
     args = parser.parse_args()
-    stages, version = record(args.engine.resolve())
+    stages, version = record_from_manifest() if args.from_manifest else record(args.engine.resolve())
     for language in ('en', 'zh'):
         render(stages, version, language)
 

@@ -106,6 +106,18 @@ pub unsafe extern "C" fn unpack_core_result_free(handle: *mut c_void) {
     }
 }
 
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn unpack_core_call_into(
+    input: *const u8,
+    len: usize,
+    context: *mut c_void,
+    out: *mut NativeResult,
+) {
+    if !out.is_null() {
+        unsafe { *out = unpack_core_call(input, len, context) };
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,20 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="394" viewBox="0 0 900 394" role="img" aria-labelledby="title desc">
-<title id="title">Format support: 22 built-in formats</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="599" viewBox="0 0 900 599" role="img" aria-labelledby="title desc">
+<title id="title">Format support: 110 built-in formats</title>
 <desc id="desc">Capability categories, not a claim of full commercial protector removal.</desc>
 <g font-family="Arial, Helvetica, sans-serif">
-<rect x="0.5" y="0.5" width="899.000" height="393" rx="16" fill="#f5f9f7"/><rect x="0.5" y="0.5" width="899" height="393" rx="16" fill="none" stroke="#dce6e1"/><rect x="28" y="22" width="4.000" height="22" rx="2" fill="#157d70"/><text x="44" y="39" font-size="22" fill="#152e2b" text-anchor="start">Format support: 22 built-in formats</text><text x="28" y="65" font-size="12" fill="#526966" text-anchor="start">Capability categories, not a claim of full commercial protector removal.</text><path d="M28 80H872" stroke="#dce6e1"/><rect x="28" y="100" width="230.182" height="38" rx="0" fill="#157d70"/>
-<text x="143.0909090909091" y="125" font-size="18" fill="#ffffff" text-anchor="middle">6</text>
-<rect x="258.1818181818182" y="100" width="383.636" height="38" rx="0" fill="#b87930"/>
-<text x="450.0" y="125" font-size="18" fill="#ffffff" text-anchor="middle">10</text>
-<rect x="641.8181818181818" y="100" width="230.182" height="38" rx="0" fill="#657b89"/>
-<text x="756.9090909090909" y="125" font-size="18" fill="#ffffff" text-anchor="middle">6</text>
+<rect x="0.5" y="0.5" width="899.000" height="598" rx="16" fill="#f5f9f7"/><rect x="0.5" y="0.5" width="899" height="598" rx="16" fill="none" stroke="#dce6e1"/><rect x="28" y="22" width="4.000" height="22" rx="2" fill="#157d70"/><text x="44" y="39" font-size="22" fill="#152e2b" text-anchor="start">Format support: 110 built-in formats</text><text x="28" y="65" font-size="12" fill="#526966" text-anchor="start">Capability categories, not a claim of full commercial protector removal.</text><path d="M28 80H872" stroke="#dce6e1"/><rect x="28" y="100" width="46.036" height="38" rx="0" fill="#157d70"/>
+<text x="51.018181818181816" y="125" font-size="18" fill="#ffffff" text-anchor="middle">6</text>
+<rect x="74.03636363636363" y="100" width="460.364" height="38" rx="0" fill="#b87930"/>
+<text x="304.21818181818185" y="125" font-size="18" fill="#ffffff" text-anchor="middle">60</text>
+<rect x="534.4" y="100" width="337.600" height="38" rx="0" fill="#657b89"/>
+<text x="703.2" y="125" font-size="18" fill="#ffffff" text-anchor="middle">44</text>
 <rect x="28" y="165" width="14.000" height="14" rx="5" fill="#157d70"/>
 <text x="52" y="178" font-size="16" fill="#0f172a" text-anchor="start">Full decode paths: 6</text>
 <text x="52" y="200" font-size="12" fill="#526966" text-anchor="start">GZIP, ZLIB, XZ, LZMA, AP32, UPX</text>
 <rect x="28" y="228" width="14.000" height="14" rx="5" fill="#b87930"/>
-<text x="52" y="241" font-size="16" fill="#0f172a" text-anchor="start">Static PE recovery: 10</text>
-<text x="52" y="263" font-size="12" fill="#526966" text-anchor="start">ASPack, FSG, WinUpack, Petite, PESpin, Armadillo, Themida, PECompact, NSPack, MPRESS</text>
-<rect x="28" y="291" width="14.000" height="14" rx="5" fill="#657b89"/>
-<text x="52" y="304" font-size="16" fill="#0f172a" text-anchor="start">Detection only: 6</text>
-<text x="52" y="326" font-size="12" fill="#526966" text-anchor="start">VMProtect, Enigma, MEW, PELock, PEBundle, Yoda</text>
-<text x="28" y="370" font-size="12" fill="#526966" text-anchor="start">5 native decoders + 1 external UPX path. LZMA requires explicit selection.</text></g></svg>
+<text x="52" y="241" font-size="16" fill="#0f172a" text-anchor="start">Static PE recovery: 60</text>
+<text x="52" y="263" font-size="12" fill="#526966" text-anchor="start">ASPack, FSG, WinUpack, Petite, PESpin, Armadillo, Themida, PECompact, NSPack, MPRESS, MEW,</text>
+<text x="52" y="281" font-size="12" fill="#526966" text-anchor="start">PELock, PEBundle, Yoda, RLPack, ExeStealth, MoleBox, Morphine, eXPressor, Shrinker, PE-Armor,</text>
+<text x="52" y="299" font-size="12" fill="#526966" text-anchor="start">PCShrink, Wwpack32, NeoLite, Telock, PE-PACK, Crypter, Virogen, ACProtect, PE-Crypt,</text>
+<text x="52" y="317" font-size="12" fill="#526966" text-anchor="start">BeRoEXEPacker, Crinkler, Packman, PE-Scrambler, KByS, XComp, AHPack, CExe, PKLITE32, DePack,</text>
+<text x="52" y="335" font-size="12" fill="#526966" text-anchor="start">Beria, WinLite, PE-X, StealthPE, VGCrypt, UPX-Scrambler, ExeFog, nPack, yzPack, Exe32Pack,</text>
+<text x="52" y="353" font-size="12" fill="#526966" text-anchor="start">PE-Diminisher, ASProtect, Shrink32, ExeShield, SimplePack, UPX-Lock, PE-Guard, WinKripter,</text>
+<text x="52" y="371" font-size="12" fill="#526966" text-anchor="start">Cryptor, MoleBox-Pro</text>
+<rect x="28" y="399" width="14.000" height="14" rx="5" fill="#657b89"/>
+<text x="52" y="412" font-size="16" fill="#0f172a" text-anchor="start">Detection only: 44</text>
+<text x="52" y="434" font-size="12" fill="#526966" text-anchor="start">VMProtect, Enigma, Obsidium, ConfuserEx, PyInstaller, .NET Reactor, SmartAssembly,</text>
+<text x="52" y="452" font-size="12" fill="#526966" text-anchor="start">Babel Obfuscator, Safengine, kkrunchy, NSIS, Inno Setup, Eazfuscator, Dotfuscator, AutoIt,</text>
+<text x="52" y="470" font-size="12" fill="#526966" text-anchor="start">BoxedApp, CodeVirtualizer, Il2Cpp, Obfuscar, Agile.NET, Xenocode, Denuvo, SecuROM, Nuitka,</text>
+<text x="52" y="488" font-size="12" fill="#526966" text-anchor="start">StarForce, ZProtect, cx_Freeze, CryptoObfuscator, Skater, Spices.Net, Goliath.NET,</text>
+<text x="52" y="506" font-size="12" fill="#526966" text-anchor="start">Phoenix Protector, Rummage, Py2Exe, PyArmor, EnigmaVB, DotNetPatcher, CodeWall, ILProtector,</text>
+<text x="52" y="524" font-size="12" fill="#526966" text-anchor="start">InstallShield, SmartInstall, WiX, Electron, Tauri</text>
+<text x="28" y="575" font-size="12" fill="#526966" text-anchor="start">5 native decoders + 1 external UPX path. LZMA requires explicit selection.</text></g></svg>

@@ -36,7 +36,14 @@
     "support": "unpack",
     "sections": [
       "UPX0",
-      "UPX1"
+      "UPX1",
+      "UPX2",
+      "UPX3",
+      ".UPX0",
+      ".UPX1",
+      ".UPX2",
+      "upx0",
+      "upx1"
     ],
     "signatures": [
       "UPX!"
@@ -46,9 +53,15 @@
     "name": "ASPack",
     "support": "recovery",
     "sections": [
-      ".aspack"
+      ".aspack",
+      ".adata",
+      ".aspack1",
+      ".aspack2"
     ],
-    "signatures": []
+    "signatures": [
+      "ASPack",
+      "ASPACK"
+    ]
   },
   {
     "name": "FSG",
@@ -120,12 +133,14 @@
     "sections": [
       ".themida",
       "Themida",
-      "THEMIDA"
+      "THEMIDA",
+      ".winlice"
     ],
     "signatures": [
       "Themida",
       "THEMIDA",
-      "themida"
+      "themida",
+      "WinLicense"
     ]
   },
   {
@@ -136,10 +151,12 @@
       ".PEC",
       "PEC",
       ".pec2",
-      ".PEC2"
+      ".PEC2",
+      ".pec1"
     ],
     "signatures": [
       "PECompact",
+      "PECompact2",
       "PEC2",
       "PEC1"
     ]
@@ -150,8 +167,10 @@
     "sections": [
       ".nsp0",
       ".nsp1",
+      ".nsp2",
       ".NSP0",
       ".NSP1",
+      ".NSP2",
       "NSP0",
       "NSP1"
     ],
@@ -184,7 +203,10 @@
       ".vmp0",
       ".vmp1",
       ".vmp2",
-      ".vmp"
+      ".vmp3",
+      ".vmp",
+      "VMP0",
+      "VMP1"
     ],
     "signatures": [
       "VMProtect"
@@ -195,7 +217,8 @@
     "support": "detect_only",
     "sections": [
       ".enigma1",
-      ".enigma2"
+      ".enigma2",
+      ".enigma"
     ],
     "signatures": [
       "Enigma Protector",
@@ -204,7 +227,7 @@
   },
   {
     "name": "MEW",
-    "support": "detect_only",
+    "support": "recovery",
     "sections": [
       "MEW"
     ],
@@ -215,7 +238,7 @@
   },
   {
     "name": "PELock",
-    "support": "detect_only",
+    "support": "recovery",
     "sections": [
       ".pelock",
       "PELOCKnt"
@@ -227,7 +250,7 @@
   },
   {
     "name": "PEBundle",
-    "support": "detect_only",
+    "support": "recovery",
     "sections": [
       ".pebundl"
     ],
@@ -237,7 +260,7 @@
   },
   {
     "name": "Yoda",
-    "support": "detect_only",
+    "support": "recovery",
     "sections": [
       ".yP",
       ".yC"
@@ -245,6 +268,836 @@
     "signatures": [
       "yoda's Protector",
       "yoda's Crypter"
+    ]
+  },
+  {
+    "name": "Obsidium",
+    "support": "detect_only",
+    "sections": [
+      ".obsidiu"
+    ],
+    "signatures": [
+      "Obsidium"
+    ]
+  },
+  {
+    "name": "RLPack",
+    "support": "recovery",
+    "sections": [
+      ".rlpack"
+    ],
+    "signatures": [
+      "RLPack"
+    ]
+  },
+  {
+    "name": "ConfuserEx",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "ConfuserEx",
+      "Confuser.Core"
+    ]
+  },
+  {
+    "name": "PyInstaller",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "PyInstaller",
+      "MEI\f\u000b\n\u000b\u000e"
+    ]
+  },
+  {
+    "name": ".NET Reactor",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      ".NET Reactor",
+      "Ezriz"
+    ]
+  },
+  {
+    "name": "SmartAssembly",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "SmartAssembly"
+    ]
+  },
+  {
+    "name": "Babel Obfuscator",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "BabelObfuscator",
+      "Babel.Obfuscator"
+    ]
+  },
+  {
+    "name": "Safengine",
+    "support": "detect_only",
+    "sections": [
+      ".sedata"
+    ],
+    "signatures": [
+      "Safengine",
+      "Shielden"
+    ]
+  },
+  {
+    "name": "kkrunchy",
+    "support": "detect_only",
+    "sections": [
+      "kkrunchy"
+    ],
+    "signatures": [
+      "kkrunchy"
+    ]
+  },
+  {
+    "name": "ExeStealth",
+    "support": "recovery",
+    "sections": [
+      ".exesteal"
+    ],
+    "signatures": [
+      "ExeStealth"
+    ]
+  },
+  {
+    "name": "MoleBox",
+    "support": "recovery",
+    "sections": [
+      ".molebox"
+    ],
+    "signatures": [
+      "MoleBox"
+    ]
+  },
+  {
+    "name": "Morphine",
+    "support": "recovery",
+    "sections": [
+      ".morphin"
+    ],
+    "signatures": [
+      "Morphine"
+    ]
+  },
+  {
+    "name": "eXPressor",
+    "support": "recovery",
+    "sections": [
+      ".exp"
+    ],
+    "signatures": [
+      "eXPressor"
+    ]
+  },
+  {
+    "name": "Shrinker",
+    "support": "recovery",
+    "sections": [
+      ".shrink"
+    ],
+    "signatures": [
+      "Shrinker"
+    ]
+  },
+  {
+    "name": "PE-Armor",
+    "support": "recovery",
+    "sections": [
+      ".pearmor"
+    ],
+    "signatures": [
+      "PE-Armor"
+    ]
+  },
+  {
+    "name": "NSIS",
+    "support": "detect_only",
+    "sections": [
+      ".ndata"
+    ],
+    "signatures": [
+      "NullsoftInst"
+    ]
+  },
+  {
+    "name": "Inno Setup",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "Inno Setup"
+    ]
+  },
+  {
+    "name": "PCShrink",
+    "support": "recovery",
+    "sections": [
+      ".pcshrin"
+    ],
+    "signatures": [
+      "PCShrink"
+    ]
+  },
+  {
+    "name": "Wwpack32",
+    "support": "recovery",
+    "sections": [
+      ".wwpack"
+    ],
+    "signatures": [
+      "WWPack32"
+    ]
+  },
+  {
+    "name": "NeoLite",
+    "support": "recovery",
+    "sections": [
+      ".neolite"
+    ],
+    "signatures": [
+      "NeoLite"
+    ]
+  },
+  {
+    "name": "Telock",
+    "support": "recovery",
+    "sections": [
+      ".telock"
+    ],
+    "signatures": [
+      "tElock"
+    ]
+  },
+  {
+    "name": "Eazfuscator",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "Eazfuscator.NET"
+    ]
+  },
+  {
+    "name": "Dotfuscator",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "Dotfuscator"
+    ]
+  },
+  {
+    "name": "AutoIt",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "AU3!EA06",
+      "AutoIt"
+    ]
+  },
+  {
+    "name": "PE-PACK",
+    "support": "recovery",
+    "sections": [
+      ".pepack"
+    ],
+    "signatures": [
+      "PE-PACK"
+    ]
+  },
+  {
+    "name": "Crypter",
+    "support": "recovery",
+    "sections": [
+      ".crypter"
+    ],
+    "signatures": [
+      "Crypter"
+    ]
+  },
+  {
+    "name": "Virogen",
+    "support": "recovery",
+    "sections": [
+      ".virogen"
+    ],
+    "signatures": [
+      "Virogen"
+    ]
+  },
+  {
+    "name": "ACProtect",
+    "support": "recovery",
+    "sections": [
+      ".acprote"
+    ],
+    "signatures": [
+      "ACProtect"
+    ]
+  },
+  {
+    "name": "BoxedApp",
+    "support": "detect_only",
+    "sections": [
+      ".boxed"
+    ],
+    "signatures": [
+      "BoxedApp"
+    ]
+  },
+  {
+    "name": "CodeVirtualizer",
+    "support": "detect_only",
+    "sections": [
+      ".cv"
+    ],
+    "signatures": [
+      "CodeVirtualizer"
+    ]
+  },
+  {
+    "name": "Il2Cpp",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "global-metadata.dat",
+      "il2cpp"
+    ]
+  },
+  {
+    "name": "PE-Crypt",
+    "support": "recovery",
+    "sections": [
+      ".pecrypt"
+    ],
+    "signatures": [
+      "PE-Crypt"
+    ]
+  },
+  {
+    "name": "BeRoEXEPacker",
+    "support": "recovery",
+    "sections": [
+      ".bero"
+    ],
+    "signatures": [
+      "BeRoEXEPacker"
+    ]
+  },
+  {
+    "name": "Crinkler",
+    "support": "recovery",
+    "sections": [
+      ".crinkle"
+    ],
+    "signatures": [
+      "Crinkler"
+    ]
+  },
+  {
+    "name": "Packman",
+    "support": "recovery",
+    "sections": [
+      ".packman"
+    ],
+    "signatures": [
+      "Packman"
+    ]
+  },
+  {
+    "name": "Obfuscar",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "Obfuscar"
+    ]
+  },
+  {
+    "name": "Agile.NET",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "Agile.NET",
+      "AgileDotNet"
+    ]
+  },
+  {
+    "name": "Xenocode",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "Xenocode"
+    ]
+  },
+  {
+    "name": "PE-Scrambler",
+    "support": "recovery",
+    "sections": [
+      ".pescram"
+    ],
+    "signatures": [
+      "PE-Scrambler"
+    ]
+  },
+  {
+    "name": "KByS",
+    "support": "recovery",
+    "sections": [
+      ".kbys"
+    ],
+    "signatures": [
+      "KByS"
+    ]
+  },
+  {
+    "name": "XComp",
+    "support": "recovery",
+    "sections": [],
+    "signatures": [
+      "XComp",
+      "XPack"
+    ]
+  },
+  {
+    "name": "AHPack",
+    "support": "recovery",
+    "sections": [
+      ".ahpack"
+    ],
+    "signatures": [
+      "AHPack"
+    ]
+  },
+  {
+    "name": "Denuvo",
+    "support": "detect_only",
+    "sections": [
+      ".denuvo"
+    ],
+    "signatures": [
+      "Denuvo"
+    ]
+  },
+  {
+    "name": "SecuROM",
+    "support": "detect_only",
+    "sections": [
+      ".securom"
+    ],
+    "signatures": [
+      "SecuROM"
+    ]
+  },
+  {
+    "name": "Nuitka",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "__nuitka__",
+      "nuitka"
+    ]
+  },
+  {
+    "name": "CExe",
+    "support": "recovery",
+    "sections": [
+      ".cexe"
+    ],
+    "signatures": [
+      "CExe"
+    ]
+  },
+  {
+    "name": "PKLITE32",
+    "support": "recovery",
+    "sections": [
+      ".pklite"
+    ],
+    "signatures": [
+      "PKLITE32"
+    ]
+  },
+  {
+    "name": "DePack",
+    "support": "recovery",
+    "sections": [
+      ".depack"
+    ],
+    "signatures": [
+      "DePack"
+    ]
+  },
+  {
+    "name": "Beria",
+    "support": "recovery",
+    "sections": [
+      ".beria"
+    ],
+    "signatures": [
+      "Beria"
+    ]
+  },
+  {
+    "name": "StarForce",
+    "support": "detect_only",
+    "sections": [
+      ".sforce"
+    ],
+    "signatures": [
+      "StarForce"
+    ]
+  },
+  {
+    "name": "ZProtect",
+    "support": "detect_only",
+    "sections": [
+      ".zprotec"
+    ],
+    "signatures": [
+      "ZProtect"
+    ]
+  },
+  {
+    "name": "cx_Freeze",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "cx_Freeze"
+    ]
+  },
+  {
+    "name": "WinLite",
+    "support": "recovery",
+    "sections": [
+      ".winlite"
+    ],
+    "signatures": [
+      "WinLite"
+    ]
+  },
+  {
+    "name": "PE-X",
+    "support": "recovery",
+    "sections": [
+      ".pex"
+    ],
+    "signatures": [
+      "PE-X"
+    ]
+  },
+  {
+    "name": "StealthPE",
+    "support": "recovery",
+    "sections": [
+      ".stealth"
+    ],
+    "signatures": [
+      "StealthPE"
+    ]
+  },
+  {
+    "name": "VGCrypt",
+    "support": "recovery",
+    "sections": [
+      ".vgcrypt"
+    ],
+    "signatures": [
+      "VGCrypt"
+    ]
+  },
+  {
+    "name": "CryptoObfuscator",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "CryptoObfuscator"
+    ]
+  },
+  {
+    "name": "Skater",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "Skater .NET"
+    ]
+  },
+  {
+    "name": "Spices.Net",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "Spices.Net"
+    ]
+  },
+  {
+    "name": "UPX-Scrambler",
+    "support": "recovery",
+    "sections": [
+      ".upxsc"
+    ],
+    "signatures": [
+      "UPX-Scrambler"
+    ]
+  },
+  {
+    "name": "ExeFog",
+    "support": "recovery",
+    "sections": [
+      ".exefog"
+    ],
+    "signatures": [
+      "ExeFog"
+    ]
+  },
+  {
+    "name": "nPack",
+    "support": "recovery",
+    "sections": [
+      ".npack"
+    ],
+    "signatures": [
+      "nPack"
+    ]
+  },
+  {
+    "name": "yzPack",
+    "support": "recovery",
+    "sections": [
+      ".yzpack"
+    ],
+    "signatures": [
+      "yzPack"
+    ]
+  },
+  {
+    "name": "Goliath.NET",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "Goliath.NET"
+    ]
+  },
+  {
+    "name": "Phoenix Protector",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "Phoenix Protector"
+    ]
+  },
+  {
+    "name": "Rummage",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "Rummage"
+    ]
+  },
+  {
+    "name": "Exe32Pack",
+    "support": "recovery",
+    "sections": [
+      ".exe32"
+    ],
+    "signatures": [
+      "Exe32Pack"
+    ]
+  },
+  {
+    "name": "PE-Diminisher",
+    "support": "recovery",
+    "sections": [
+      ".pedim"
+    ],
+    "signatures": [
+      "PE-Diminisher"
+    ]
+  },
+  {
+    "name": "ASProtect",
+    "support": "recovery",
+    "sections": [
+      ".aspr",
+      ".adata"
+    ],
+    "signatures": [
+      "ASProtect"
+    ]
+  },
+  {
+    "name": "Shrink32",
+    "support": "recovery",
+    "sections": [
+      ".shk32"
+    ],
+    "signatures": [
+      "Shrink32"
+    ]
+  },
+  {
+    "name": "ExeShield",
+    "support": "recovery",
+    "sections": [
+      ".eshield"
+    ],
+    "signatures": [
+      "ExeShield"
+    ]
+  },
+  {
+    "name": "SimplePack",
+    "support": "recovery",
+    "sections": [
+      ".spack"
+    ],
+    "signatures": [
+      "SimplePack"
+    ]
+  },
+  {
+    "name": "Py2Exe",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "PY2EXE",
+      "py2exe"
+    ]
+  },
+  {
+    "name": "PyArmor",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "pyarmor",
+      "__pyarmor__"
+    ]
+  },
+  {
+    "name": "EnigmaVB",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "EnigmaVB",
+      "Enigma Virtual Box"
+    ]
+  },
+  {
+    "name": "DotNetPatcher",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "DotNetPatcher"
+    ]
+  },
+  {
+    "name": "CodeWall",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "CodeWall"
+    ]
+  },
+  {
+    "name": "ILProtector",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "ILProtector"
+    ]
+  },
+  {
+    "name": "UPX-Lock",
+    "support": "recovery",
+    "sections": [
+      ".upxlock"
+    ],
+    "signatures": [
+      "UPX-Lock"
+    ]
+  },
+  {
+    "name": "PE-Guard",
+    "support": "recovery",
+    "sections": [
+      ".peguard"
+    ],
+    "signatures": [
+      "PE-Guard"
+    ]
+  },
+  {
+    "name": "WinKripter",
+    "support": "recovery",
+    "sections": [
+      ".wkript"
+    ],
+    "signatures": [
+      "WinKripter"
+    ]
+  },
+  {
+    "name": "Cryptor",
+    "support": "recovery",
+    "sections": [
+      ".cryptor"
+    ],
+    "signatures": [
+      "Cryptor"
+    ]
+  },
+  {
+    "name": "MoleBox-Pro",
+    "support": "recovery",
+    "sections": [
+      ".mbpro"
+    ],
+    "signatures": [
+      "MoleBoxPro"
+    ]
+  },
+  {
+    "name": "InstallShield",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "InstallShield"
+    ]
+  },
+  {
+    "name": "SmartInstall",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "Smart Install Maker"
+    ]
+  },
+  {
+    "name": "WiX",
+    "support": "detect_only",
+    "sections": [
+      ".wixburn"
+    ],
+    "signatures": [
+      "WiX Burn"
+    ]
+  },
+  {
+    "name": "Electron",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "electron.asar"
+    ]
+  },
+  {
+    "name": "Tauri",
+    "support": "detect_only",
+    "sections": [],
+    "signatures": [
+      "__tauri__"
     ]
   }
 ]

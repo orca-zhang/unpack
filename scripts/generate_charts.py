@@ -56,6 +56,20 @@ def svg(title, description, height, parts):
     return result
 
 
+def wrap_csv(items, max_chars=96):
+    lines, current = [], ''
+    for item in items:
+        candidate = f'{current}, {item}' if current else item
+        if current and len(candidate) > max_chars:
+            lines.append(current + ',')
+            current = item
+        else:
+            current = candidate
+    if current:
+        lines.append(current)
+    return lines or ['—']
+
+
 def support_chart(formats):
     counts = Counter(f['support'] for f in formats)
     parts = []
@@ -66,12 +80,16 @@ def support_chart(formats):
         parts.append(box(x, 100, width, 38, COLORS[key], 0))
         parts.append(text(x + width / 2, 125, counts[key], 18, '#ffffff', 'middle'))
         x += width
-    for i, (key, label) in enumerate([('unpack', 'Full decode paths'), ('recovery', 'Static PE recovery'), ('detect_only', 'Detection only')]):
-        y = 178 + i * 63
-        names = ', '.join(f['name'] for f in formats if f['support'] == key)
-        parts += [box(28, y - 13, 14, 14, COLORS[key]), text(52, y, f'{label}: {counts[key]}', 16, '#0f172a'), text(52, y + 22, names, 12)]
-    parts.append(text(28, 370, '5 native decoders + 1 external UPX path. LZMA requires explicit selection.', 12))
-    return svg(f'Format support: {total} built-in formats', 'Capability categories, not a claim of full commercial protector removal.', 394, parts)
+    y = 178
+    for key, label in [('unpack', 'Full decode paths'), ('recovery', 'Static PE recovery'), ('detect_only', 'Detection only')]:
+        names = [f['name'] for f in formats if f['support'] == key]
+        wrapped = wrap_csv(names)
+        parts += [box(28, y - 13, 14, 14, COLORS[key]), text(52, y, f'{label}: {counts[key]}', 16, '#0f172a')]
+        for line_idx, line in enumerate(wrapped):
+            parts.append(text(52, y + 22 + line_idx * 18, line, 12))
+        y += 45 + len(wrapped) * 18
+    parts.append(text(28, y + 10, '5 native decoders + 1 external UPX path. LZMA requires explicit selection.', 12))
+    return svg(f'Format support: {total} built-in formats', 'Capability categories, not a claim of full commercial protector removal.', y + 34, parts)
 
 
 def fixture_chart():
@@ -178,7 +196,7 @@ def workflow_chart(formats):
     counts = Counter(f['support'] for f in formats)
     parts = [
         '<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10" fill="none" stroke="#809891" stroke-width="1.5"/></marker></defs>',
-        box(28, 170, 150, 118, '#e5efea', 12), text(46, 197, 'ENTRY POINTS', 11), text(46, 225, 'Rust API / CLI', 17, '#152e2b'), text(46, 250, 'Go SDK', 17, '#152e2b'), text(46, 272, 'cgo + Rust staticlib', 11),
+        box(28, 170, 150, 118, '#e5efea', 12), text(46, 197, 'ENTRY POINTS', 11), text(46, 225, 'Rust API / CLI', 17, '#152e2b'), text(46, 250, 'Go SDK', 17, '#152e2b'), text(46, 272, 'purego / cgo + Rust', 11),
         box(220, 170, 166, 118, '#152e2b', 12), text(238, 198, 'RUST CORE', 11, '#9ccdc0'), text(238, 229, 'Detect + iterate', 18, '#ffffff'), text(238, 255, 'Limits / layer history', 12, '#d2e5dc'), text(238, 275, 'Validate each result', 12, '#d2e5dc'),
         '<path d="M178 229H216M386 229H410M410 142V394" fill="none" stroke="#809891" stroke-width="1.5" marker-end="url(#arrow)"/>',
         box(730, 170, 142, 118, '#e5efea', 12), text(746, 198, 'RESULT', 11), text(746, 225, 'Bytes + history', 16, '#152e2b'), text(746, 251, 'Evidence / warnings', 11), text(746, 272, 'Typed errors', 11),
@@ -193,7 +211,7 @@ def workflow_chart(formats):
     for y, color, title, detail in lanes:
         parts += [f'<path d="M410 {y + 32}H434M684 {y + 32}H702" fill="none" stroke="#809891" stroke-width="1.5" marker-end="url(#arrow)"/>', box(438, y, 246, 64, color, 10), text(454, y + 25, title, 15, '#152e2b'), text(454, y + 46, detail, 11)]
     parts += [text(28, 468, 'Automatic mode repeats native / UPX layers; recovery stops after repair. Analyzed programs are never run.', 12), text(28, 490, 'LZMA-Alone needs explicit selection. UPX needs an installed executable; recovery does not promise runnable output.', 12)]
-    return svg('How Unpack processes each layer', 'Rust API, CLI and statically linked Go SDK share the same core.', 514, parts)
+    return svg('How Unpack processes each layer', 'Rust API, CLI and Go SDK (purego / cgo) share the same core.', 514, parts)
 
 
 def main():

@@ -1,10 +1,40 @@
 use std::{
-    env, fs,
-    io::{self, Read, Write},
+    env,
+    ffi::OsString,
+    fs,
+    io::{self, IsTerminal, Read, Write},
     path::{Path, PathBuf},
     process::ExitCode,
 };
 use unpack::{Error, FORMATS, Options, Result, api::Response, read_limited};
+
+mod intent;
+
+/// Expands a natural-language one-liner (argument or stdin) into ordinary CLI arguments.
+fn resolve_args() -> Result<Vec<OsString>> {
+    let args: Vec<OsString> = env::args_os().skip(1).collect();
+    let sentence = match args.as_slice() {
+        [one] => one
+            .to_str()
+            .filter(|s| intent::is_sentence(s))
+            .map(str::to_owned),
+        [] if !io::stdin().is_terminal() => {
+            let mut line = String::new();
+            io::stdin().take(4096).read_to_string(&mut line)?;
+            Some(line.trim().to_owned()).filter(|s| !s.is_empty())
+        }
+        _ => None,
+    };
+    let Some(sentence) = sentence else {
+        return Ok(args);
+    };
+    let names: Vec<&str> = FORMATS.iter().map(|f| f.name).collect();
+    intent::parse(&sentence, &names).ok_or_else(|| {
+        Error::invalid(format!(
+            "could not understand: {sentence:?}; try 'unpack \"FILE\" to \"OUTPUT\"' or run unpack help"
+        ))
+    })
+}
 
 fn rpc() -> Result<()> {
     let mut input = Vec::new();
@@ -43,21 +73,36 @@ fn save(path: &Path, input: &Path, data: &[u8], force: bool) -> Result<()> {
 }
 
 fn cli() -> Result<()> {
-    let mut args = env::args_os().skip(1);
-    let command = args.next().unwrap_or_else(|| "help".into());
-    match command.to_str() {
-        Some("rpc") => rpc(),
-        Some("version" | "--version" | "-v") => {
+    let mut args = resolve_args()?.into_iter().peekable();
+    let first = args
+        .peek()
+        .and_then(|s| s.to_str())
+        .unwrap_or("help")
+        .to_owned();
+    let (command, implicit_unpack) = match first.as_str() {
+        "rpc" | "version" | "--version" | "-v" | "formats" | "detect" | "unpack" | "help"
+        | "--help" | "-h" => (
+            args.next()
+                .unwrap_or_else(|| "help".into())
+                .to_string_lossy()
+                .into_owned(),
+            false,
+        ),
+        _ => ("unpack".to_string(), true),
+    };
+    match command.as_str() {
+        "rpc" => rpc(),
+        "version" | "--version" | "-v" => {
             println!("unpack {}", env!("CARGO_PKG_VERSION"));
             Ok(())
         }
-        Some("formats") => {
+        "formats" => {
             serde_json::to_writer_pretty(io::stdout().lock(), FORMATS)
                 .map_err(|e| Error::new("io", e.to_string()))?;
             println!();
             Ok(())
         }
-        Some("detect" | "unpack") => {
+        "detect" | "unpack" => {
             let mut options = Options::default();
             let (mut input, mut output, mut json, mut force, mut format) =
                 (None, None, false, false, None);
@@ -99,16 +144,27 @@ fn cli() -> Result<()> {
                             return Err(Error::invalid("exactly one input is required"));
                         }
                         input = args.next().map(PathBuf::from);
+                        if command == "unpack" && output.is_none() {
+                            output = args.next().map(PathBuf::from);
+                        }
                         if args.next().is_some() {
-                            return Err(Error::invalid("exactly one input is required"));
+                            return Err(Error::invalid("unexpected extra argument"));
                         }
                         break;
                     }
                     Some(value) if value.starts_with('-') => {
+                        if implicit_unpack && input.is_none() {
+                            return Err(Error::invalid(format!(
+                                "unknown command or option: {value}; run unpack help"
+                            )));
+                        }
                         return Err(Error::invalid(format!("unknown option: {value}")));
                     }
                     _ if input.is_none() => input = Some(PathBuf::from(arg)),
-                    _ => return Err(Error::invalid("exactly one input is required")),
+                    _ if command == "unpack" && output.is_none() => {
+                        output = Some(PathBuf::from(arg))
+                    }
+                    _ => return Err(Error::invalid("unexpected extra argument")),
                 }
             }
             let input = input.ok_or_else(|| Error::invalid("input path is required"))?;
@@ -163,9 +219,9 @@ fn cli() -> Result<()> {
             }
             Ok(())
         }
-        Some("help" | "--help" | "-h") => {
+        "help" | "--help" | "-h" => {
             println!(
-                "unpack - executable packer analysis\n\nCommands:\n  detect [--json] FILE\n  unpack [-o OUTPUT] [--format NAME] [--depth N] [--recover] [--force] [--json] FILE\n  formats\n  version\n\nLimits: --max-size BYTES (default 256 MiB); depth 0 is unlimited (hard cap 1024).\nAP32/GZIP/ZLIB/XZ: native decoding. LZMA-Alone requires --format LZMA.\nUPX: install upx or set UNPACK_UPX. Recovery mode does not guarantee runnable output."
+                "unpack - executable packer analysis\n\nCommands:\n  detect [--json] FILE\n  unpack [-o OUTPUT] [--format NAME] [--depth N] [--recover] [--force] [--json] FILE [OUTPUT]\n  FILE [OUTPUT]                          (shorthand for unpack)\n  formats\n  version\n\nOne-liner (natural language, English or Chinese):\n  unpack 'unpack \"in.exe\" to \"out.exe\" as json'\n  unpack 'what packer is \"app.exe\"'\n  unpack '解包 \"a.exe\" 到 \"b.exe\"'\n  echo 'detect \"app.exe\" as json' | unpack\n\nLimits: --max-size BYTES (default 256 MiB); depth 0 is unlimited (hard cap 1024).\nAP32/GZIP/ZLIB/XZ: native decoding. LZMA-Alone requires --format LZMA.\nUPX: install upx or set UNPACK_UPX. Recovery mode does not guarantee runnable output."
             );
             Ok(())
         }

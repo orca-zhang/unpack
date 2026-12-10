@@ -56,7 +56,7 @@
     "LZMA-Alone needs explicit selection. UPX needs an installed executable; recovery does not promise runnable output.": "LZMA-Alone 需显式指定；UPX 需安装官方程序；静态恢复不保证程序可运行。",
     "How Unpack processes each layer": "Unpack 如何逐层处理文件",
     "Unpack — see through every layer": "Unpack — 看清每一层",
-    "Unpack 2.0, executable packer analysis with a Rust core and a compatible Go SDK. Twenty-two built-in formats and five native decoders. An exploded package illustrates GZIP, XZ, UPX and the resulting executable.": "Unpack 2.0 可执行文件壳分析工具，采用 Rust 核心与兼容 Go SDK。22 种内置格式，5 个原生解码器。分层图展示 GZIP、XZ、UPX 与解包结果。",
+    "Unpack 2.0, executable packer analysis with a Rust core and a compatible Go SDK. One hundred ten built-in formats and five native decoders. An exploded package illustrates GZIP, XZ, UPX and the resulting executable.": "Unpack 2.0 可执行文件壳分析工具，采用 Rust 核心与兼容 Go SDK。110 种内置格式，5 个原生解码器。分层图展示 GZIP、XZ、UPX 与解包结果。",
     "See through": "看清",
     "every layer.": "每一层。",
     "Executable packer analysis. Built on Rust.": "可执行文件壳分析，基于 Rust 构建。",
@@ -69,8 +69,8 @@
     "Former subprocess SDK; these measurements do not describe the current statically linked SDK.": "旧子进程 SDK 的历史测量，不代表当前静态链接 SDK。",
     "03 / HISTORICAL RPC": "03 / 历史 RPC 数据",
     "RPC allocation values are historical; the current cgo SDK copies Rust output into Go once.": "RPC 分配量为历史数据；当前 cgo SDK 会将 Rust 输出复制到 Go 一次。",
-    "cgo + Rust staticlib": "cgo + Rust 静态库",
-    "Rust API, CLI and statically linked Go SDK share the same core.": "Rust 库、命令行与静态链接的 Go SDK 共享同一核心。"
+    "purego / cgo + Rust": "purego / cgo + Rust 库",
+    "Rust API, CLI and Go SDK (purego / cgo) share the same core.": "Rust 库、命令行与 Go SDK（purego / cgo）共享同一核心。"
   },
   "patterns": [
     [
