@@ -116,7 +116,9 @@ pub const FORMATS: &[Format] = &[
     Format {
         name: "NSPack",
         support: Support::Recovery,
-        sections: &[".nsp0", ".nsp1", ".nsp2", ".NSP0", ".NSP1", ".NSP2", "NSP0", "NSP1"],
+        sections: &[
+            ".nsp0", ".nsp1", ".nsp2", ".NSP0", ".NSP1", ".NSP2", "NSP0", "NSP1",
+        ],
         signatures: &["NSPack", "NSPACK", "nspack"],
     },
     Format {

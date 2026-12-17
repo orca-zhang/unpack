@@ -103,12 +103,12 @@ shared library. `UNPACK_UPX` optionally selects the official UPX executable.
 ```sh
 unpack detect testdata/upx/pe32.packed
 unpack detect --json testdata/upx/elf64.packed
-unpack unpack -o output.exe testdata/upx/pe32.packed
-unpack unpack -o decoded.exe testdata/aplib/upx.ap32
-unpack unpack -o decoded.exe testdata/payloads/gzip-xz-upx.packed
-unpack unpack --format LZMA -o payload.bin testdata/payloads/text-lzma.packed
-unpack unpack --depth 5 --max-size 268435456 input.exe
-unpack unpack --recover -o recovered.exe testdata/aspack/aspack_test.exe
+unpack testdata/upx/pe32.packed output.exe
+unpack testdata/aplib/upx.ap32 decoded.exe
+unpack testdata/payloads/gzip-xz-upx.packed decoded.exe
+unpack --format LZMA testdata/payloads/text-lzma.packed payload.bin
+unpack --depth 5 --max-size 268435456 input.exe
+unpack --recover testdata/aspack/aspack_test.exe recovered.exe
 unpack formats
 ```
 
