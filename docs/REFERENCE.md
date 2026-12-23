@@ -276,10 +276,11 @@ The version matrix adds **105 synthetic cases**, including **81 ASPack cases** f
 2.1/2.12/OTHER/2.42 layouts. They cover shifted entry points, reordered sections,
 imports, truncated/ambiguous markers, file-backed bounds and legacy block streams.
 **16 real RetDec samples** add ASPack 2.12, FSG 1.33 and MPRESS 1.05/1.27/2.05/2.19
-(code before/after/between data; LZMA/LZMAT). These must be recognized and reject
-unverifiable recovery. A reference original proves a jump into compressed MPRESS
-storage is not the original entry point. ASPack 2.42/OTHER currently have synthetic
-layout coverage only. See the fixture manifest for source commits, licenses and hashes.
+(code before/after/between data; LZMA/LZMAT). All 16 now unpack natively via
+`Support::Unpack` (ASPack 2.1/2.12 Huffman+LZ77, FSG 1.33 aPLib, and MPRESS
+LZMAT/LZMA1 with E8/E9 unfilter), verified by `tests/real_versions.rs`.
+ASPack 2.42/OTHER currently have synthetic layout coverage only. See the fixture
+manifest for source commits, licenses and hashes.
 
 CI builds and tests native SDK linkage on Linux, macOS and Windows. `CGO_ENABLED=0`
 can compile the SDK's error stub, but all operations require cgo and the archive.

@@ -249,7 +249,8 @@ UPX 样本已增至 8 个变体，新增 ELF32、ARM64 ELF、x86-64 Mach-O。
 版本矩阵增加 **105 个合成用例**，其中 ASPack 四种布局共 **81 例**，覆盖入口偏移、节顺序、
 导入表、截断/歧义标记、文件映射边界和旧块流。另有 **16 个真实 RetDec 样本**：
 ASPack 2.12、FSG 1.33、MPRESS 1.05/1.27/2.05/2.19，覆盖代码/数据排列与 LZMA/LZMAT 差异。
-真实样本要求正确识别并拒绝无法验证的恢复；上游原始文件用于证明跳到压缩节不是原始入口。
+这 16 个样本现已全部通过 `Support::Unpack` 原生解码（ASPack 2.1/2.12 规范霍夫曼 + LZ77、
+FSG 1.33 aPLib、MPRESS LZMAT/LZMA1 + E8/E9 反过滤），由 `tests/real_versions.rs` 回归验证。
 ASPack 2.42/OTHER 目前只有合成布局覆盖。来源提交、许可和哈希见样本清单。
 
 CI 配置覆盖 Linux、macOS、Windows 的静态库链接与测试。`CGO_ENABLED=0` 可编译错误占位实现，

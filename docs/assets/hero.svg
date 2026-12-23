@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="440" viewBox="0 0 1200 440" role="img" aria-labelledby="title desc">
   <title id="title">Unpack — see through every layer</title>
-  <desc id="desc">Unpack 2.0, executable packer analysis with a Rust core and a compatible Go SDK. One hundred ten built-in formats and five native decoders. An exploded package illustrates GZIP, XZ, UPX and the resulting executable.</desc>
+  <desc id="desc">Unpack 2.0, executable packer analysis with a Rust core and a compatible Go SDK. One hundred ten built-in formats and six native decoders. An exploded package illustrates GZIP, XZ, UPX and the resulting executable.</desc>
   <defs>
     <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
       <path d="M32 0H0V32" fill="none" stroke="#a7dec1" stroke-opacity=".06"/>
@@ -32,7 +32,7 @@
     <text x="54" y="356" fill="#f1f8f2" font-size="28" font-weight="700">110</text>
     <text x="100" y="354" fill="#a3bfb7" font-size="13">built-in formats</text>
     <path d="M229 337V377" stroke="#33564c"/>
-    <text x="252" y="356" fill="#f1f8f2" font-size="28" font-weight="700">5</text>
+    <text x="252" y="356" fill="#f1f8f2" font-size="28" font-weight="700">6</text>
     <text x="280" y="354" fill="#a3bfb7" font-size="13">native decoders</text>
     <path d="M414 337V377" stroke="#33564c"/>
     <text x="438" y="355" fill="#f1f8f2" font-size="21" font-weight="700">Rust + Go</text>

@@ -171,7 +171,7 @@ pub const FORMATS: &[Format] = &[
     },
     Format {
         name: "RLPack",
-        support: Support::Recovery,
+        support: Support::Unpack,
         sections: &[".rlpack"],
         signatures: &["RLPack"],
     },
@@ -761,6 +761,59 @@ pub fn detect_filtered(
     };
     if pe.is_none() && !other_executable {
         return Ok(None);
+    }
+    // Check RLPack loader stub before generic section names so fake `.UPX1` decoys are not misclassified.
+    if let Some(pe) = &pe {
+        if format.is_none_or(|name| name == "RLPack")
+            && allowed.is_none_or(|names| names.iter().any(|n| n == "RLPack"))
+        {
+            if let Some(evidence) = crate::rlpack::detect(data, pe) {
+                return Ok(Some(Detection {
+                    name: "RLPack".into(),
+                    version: 1,
+                    support: Support::Unpack,
+                    evidence: evidence.into(),
+                }));
+            }
+        }
+        if format.is_none_or(|name| name == "FSG")
+            && allowed.is_none_or(|names| names.iter().any(|n| n == "FSG"))
+        {
+            if let Some(evidence) = crate::fsg::detect(data, pe) {
+                return Ok(Some(Detection {
+                    name: "FSG".into(),
+                    version: 1,
+                    support: Support::Unpack,
+                    evidence: evidence.into(),
+                }));
+            }
+        }
+        if format.is_none_or(|name| name == "ASPack")
+            && allowed.is_none_or(|names| names.iter().any(|n| n == "ASPack"))
+        {
+            if let Some(evidence) = crate::aspack::detect_native(data, pe) {
+                let version = crate::aspack::identify(pe.entry_code(data).unwrap_or(&[]))?
+                    .map_or(1, |layout| layout.id);
+                return Ok(Some(Detection {
+                    name: "ASPack".into(),
+                    version,
+                    support: Support::Unpack,
+                    evidence: evidence.into(),
+                }));
+            }
+        }
+        if format.is_none_or(|name| name == "MPRESS")
+            && allowed.is_none_or(|names| names.iter().any(|n| n == "MPRESS"))
+        {
+            if let Some(evidence) = crate::mpress::detect(data, pe) {
+                return Ok(Some(Detection {
+                    name: "MPRESS".into(),
+                    version: 1,
+                    support: Support::Unpack,
+                    evidence: evidence.into(),
+                }));
+            }
+        }
     }
     let head = &data[..data.len().min(65536)];
     let tail = &data[data.len().saturating_sub(1024)..];

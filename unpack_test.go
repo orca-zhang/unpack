@@ -362,10 +362,16 @@ func TestGoSDKRealPackerVersionErrors(t *testing.T) {
 			if up == nil || up.Name() != s.Family || version != s.ID {
 				t.Fatal("real version not recognized")
 			}
-			_, err := UnpackAll(path)
-			var coreErr *Error
-			if !errors.As(err, &coreErr) || coreErr.Code != "unsupported" {
-				t.Fatalf("unverified recovery accepted: %v", err)
+			res, err := UnpackAll(path)
+			if err != nil {
+				t.Fatalf("native unpack failed: %v", err)
+			}
+			if len(res.History) != 1 || res.History[0].PackerName != s.Family || res.History[0].Support != "unpack" {
+				t.Fatalf("unexpected unpack history: %+v", res.History)
+			}
+			out, err := io.ReadAll(io.NewSectionReader(res.ReaderAt, 0, 1<<20))
+			if err != nil || len(out) == 0 {
+				t.Fatalf("failed reading unpacked output: len=%d err=%v", len(out), err)
 			}
 		})
 	}

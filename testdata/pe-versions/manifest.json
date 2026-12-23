@@ -1983,16 +1983,18 @@
       "profile": "MEW",
       "provenance": "synthetic PE layout, not actual packer output",
       "tags": [
-        "detect_only"
+        "recovery"
       ],
       "input": "mew-basic.bin",
       "detected": true,
       "detect_error": null,
-      "recovery_error": "unsupported",
-      "expected_oep": null,
+      "recovery_error": null,
+      "expected_oep": 4112,
       "pe64": false,
       "entry_offset": 1549,
-      "input_sha256": "338d65f2fe3d8da89fc638ddc7aeab01801a0ef9c3991a33079b07bfce4b3310"
+      "input_sha256": "338d65f2fe3d8da89fc638ddc7aeab01801a0ef9c3991a33079b07bfce4b3310",
+      "output": "mew-basic.recovered",
+      "output_sha256": "872c303bb7dd11f88df98dbb431c6bb084929f409fdc6e270c42bcf062da96e3"
     },
     {
       "name": "pelock-basic",
@@ -2001,16 +2003,18 @@
       "profile": "PELock",
       "provenance": "synthetic PE layout, not actual packer output",
       "tags": [
-        "detect_only"
+        "recovery"
       ],
       "input": "pelock-basic.bin",
       "detected": true,
       "detect_error": null,
-      "recovery_error": "unsupported",
-      "expected_oep": null,
+      "recovery_error": null,
+      "expected_oep": 4112,
       "pe64": false,
       "entry_offset": 1549,
-      "input_sha256": "168b59a4802b8dfe5c6cde6aed6176968e83bd6a3329c967a69c0f9a328e1c9d"
+      "input_sha256": "168b59a4802b8dfe5c6cde6aed6176968e83bd6a3329c967a69c0f9a328e1c9d",
+      "output": "pelock-basic.recovered",
+      "output_sha256": "fa50f23b56b7e1840ec0cebc5c085981cd5e4b77d86313e9177fd9ed9e5980c3"
     },
     {
       "name": "pebundle-basic",
@@ -2019,16 +2023,18 @@
       "profile": "PEBundle",
       "provenance": "synthetic PE layout, not actual packer output",
       "tags": [
-        "detect_only"
+        "recovery"
       ],
       "input": "pebundle-basic.bin",
       "detected": true,
       "detect_error": null,
-      "recovery_error": "unsupported",
-      "expected_oep": null,
+      "recovery_error": null,
+      "expected_oep": 4112,
       "pe64": false,
       "entry_offset": 1549,
-      "input_sha256": "e464096fa52a6299b5068fc75a209dd6989b1bfe14efc68a605aa318b2c07746"
+      "input_sha256": "e464096fa52a6299b5068fc75a209dd6989b1bfe14efc68a605aa318b2c07746",
+      "output": "pebundle-basic.recovered",
+      "output_sha256": "d9a8f64f5cf8fdcf76f4e0828100e613aa64265537f6fce62d61ea9a262502f4"
     },
     {
       "name": "yoda-basic",
@@ -2037,16 +2043,18 @@
       "profile": "Yoda",
       "provenance": "synthetic PE layout, not actual packer output",
       "tags": [
-        "detect_only"
+        "recovery"
       ],
       "input": "yoda-basic.bin",
       "detected": true,
       "detect_error": null,
-      "recovery_error": "unsupported",
-      "expected_oep": null,
+      "recovery_error": null,
+      "expected_oep": 4112,
       "pe64": false,
       "entry_offset": 1549,
-      "input_sha256": "288c10e6abb772383588ee8b0ef77201790ddad8edfc6083ac6d3a7223b1b8d9"
+      "input_sha256": "288c10e6abb772383588ee8b0ef77201790ddad8edfc6083ac6d3a7223b1b8d9",
+      "output": "yoda-basic.recovered",
+      "output_sha256": "a0bd333b6a46ee94841be3d5959129afbc58c0c5d718942f2db55e77d113b364"
     }
   ]
 }

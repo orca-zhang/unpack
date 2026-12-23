@@ -88,7 +88,7 @@ def support_chart(formats):
         for line_idx, line in enumerate(wrapped):
             parts.append(text(52, y + 22 + line_idx * 18, line, 12))
         y += 45 + len(wrapped) * 18
-    parts.append(text(28, y + 10, '5 native decoders + 1 external UPX path. LZMA requires explicit selection.', 12))
+    parts.append(text(28, y + 10, '6 native decoders + 1 external UPX path. LZMA requires explicit selection.', 12))
     return svg(f'Format support: {total} built-in formats', 'Capability categories, not a claim of full commercial protector removal.', y + 34, parts)
 
 
@@ -203,7 +203,7 @@ def workflow_chart(formats):
         '<path d="M702 142V394M702 229H726" fill="none" stroke="#809891" stroke-width="1.5" marker-end="url(#arrow)"/>',
     ]
     lanes = [
-        (110, '#e1f1e8', '01  Native decoding', 'AP32 / GZIP / ZLIB / XZ / LZMA'),
+        (110, '#e1f1e8', '01  Native decoding', 'AP32 / GZIP / ZLIB / XZ / LZMA / RLPack'),
         (194, '#e6edf3', '02  Official UPX backend', 'PE / ELF / Mach-O fixtures'),
         (278, '#fcf0df', '03  Static PE recovery', f"{counts['recovery']} families / explicit opt-in"),
         (362, '#ecf0f2', '04  Detection only', f"{counts['detect_only']} families / unsupported on unpack"),

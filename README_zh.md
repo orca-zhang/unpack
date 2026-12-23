@@ -19,7 +19,7 @@ Unpack 用于识别可执行文件的壳、解码压缩载荷，并逐层记录�
 
 | 识别 | 解码 | 追踪 | 集成 |
 | --- | --- | --- | --- |
-| 110 种内置格式 | 5 个原生解码器 + UPX | 多层处理与识别依据 | Rust / Go / CLI |
+| 110 种内置格式 | 6 个原生解码器 + UPX | 多层处理与识别依据 | Rust / Go / CLI |
 
 ![功能流程](docs/charts/workflow-zh.svg)
 
@@ -62,14 +62,17 @@ echo 'detect "app.exe" as json' | unpack
 
 **原生解码**直接还原压缩内容；**静态恢复**仅修补 PE 入口和结构，不保证程序可运行；**仅识别**不提供解包。
 
-### 完整解码（6）
+### 完整解码（7）
 
 |  |  |  |
 | :---: | :---: | :---: |
 | [**GZIP**](https://www.gzip.org/)<br/><sub>`gzip`</sub> | [**ZLIB**](https://zlib.net/)<br/><sub>`zlib`</sub> | [**XZ**](https://tukaani.org/xz/)<br/><sub>`xz`</sub> |
 | [**LZMA**](https://www.7-zip.org/sdk.html)<br/><sub>`lzma`</sub> | [**AP32**](https://ibsensoftware.com/products_aPLib.html)<br/><sub>`AP32`</sub> | [**UPX**](https://upx.github.io/)<br/><sub>`UPX0` `UPX1`</sub> |
+| **RLPack**<br/><sub>`.rlpack` `RLPack`</sub> |  |  |
 
-### 静态 PE 恢复（60）
+此外，命中真实加载桩时，**FSG 1.33**（aPLib）、**ASPack 2.1/2.12**（规范霍夫曼 + LZ77 + E8/E9 反过滤）和 **MPRESS 1.05–2.19**（LZMAT/LZMA1 + E8/E9 反过滤）也会自动走原生解码；旧版合成样本仍回退到静态 PE 恢复。
+
+### 静态 PE 恢复（59）
 
 需通过 `--recover`（CLI）或 `AllowRecovery: true`（SDK）显式开启，仅修补 PE 入口、节区权限与导入表结构，不保证程序可直接运行。
 
@@ -77,16 +80,16 @@ echo 'detect "app.exe" as json' | unpack
 | :---: | :---: | :---: | :---: | :---: |
 | [**ASPack**](https://www.aspack.com/)<br/><sub>`.aspack` `.adata`</sub> | **FSG**<br/><sub>`FSG!` `FSG2`</sub> | **WinUpack**<br/><sub>`.upx0` `.upx1`</sub> | [**Petite**](https://www.un4seen.com/petite/)<br/><sub>`.petite` `petite`</sub> | **PESpin**<br/><sub>`.pespin` `pespin`</sub> |
 | **Armadillo**<br/><sub>`.armadil` `.EPACK`</sub> | [**Themida**](https://www.oreans.com/themida.php)<br/><sub>`.themida` `Themida`</sub> | [**PECompact**](https://bitsum.com/pecompact/)<br/><sub>`.pec` `.PEC`</sub> | **NSPack**<br/><sub>`.nsp0` `.nsp1`</sub> | [**MPRESS**](https://www.matcode.com/mpress.htm)<br/><sub>`.MPRESS` `.mpress`</sub> |
-| **MEW**<br/><sub>`MEW` `MEW11`</sub> | [**PELock**](https://www.pelock.com/)<br/><sub>`.pelock` `PELOCKnt`</sub> | [**PEBundle**](https://bitsum.com/)<br/><sub>`.pebundl` `PEBundle`</sub> | **Yoda**<br/><sub>`.yP` `.yC`</sub> | **RLPack**<br/><sub>`.rlpack` `RLPack`</sub> |
-| **ExeStealth**<br/><sub>`.exesteal` `ExeStealth`</sub> | [**MoleBox**](https://www.molebox.com/)<br/><sub>`.molebox` `MoleBox`</sub> | **Morphine**<br/><sub>`.morphin` `Morphine`</sub> | **eXPressor**<br/><sub>`.exp` `eXPressor`</sub> | **Shrinker**<br/><sub>`.shrink` `Shrinker`</sub> |
-| **PE-Armor**<br/><sub>`.pearmor` `PE-Armor`</sub> | **PCShrink**<br/><sub>`.pcshrin` `PCShrink`</sub> | **Wwpack32**<br/><sub>`.wwpack` `WWPack32`</sub> | **NeoLite**<br/><sub>`.neolite` `NeoLite`</sub> | **Telock**<br/><sub>`.telock` `tElock`</sub> |
-| **PE-PACK**<br/><sub>`.pepack` `PE-PACK`</sub> | **Crypter**<br/><sub>`.crypter` `Crypter`</sub> | **Virogen**<br/><sub>`.virogen` `Virogen`</sub> | **ACProtect**<br/><sub>`.acprote` `ACProtect`</sub> | **PE-Crypt**<br/><sub>`.pecrypt` `PE-Crypt`</sub> |
-| [**BeRoEXEPacker**](https://github.com/BeRo1985/beroexepacker)<br/><sub>`.bero` `BeRoEXEPacker`</sub> | [**Crinkler**](https://www.crinkler.net/)<br/><sub>`.crinkle` `Crinkler`</sub> | **Packman**<br/><sub>`.packman` `Packman`</sub> | **PE-Scrambler**<br/><sub>`.pescram` `PE-Scrambler`</sub> | **KByS**<br/><sub>`.kbys` `KByS`</sub> |
-| **XComp**<br/><sub>`XComp` `XPack`</sub> | **AHPack**<br/><sub>`.ahpack` `AHPack`</sub> | **CExe**<br/><sub>`.cexe` `CExe`</sub> | **PKLITE32**<br/><sub>`.pklite` `PKLITE32`</sub> | **DePack**<br/><sub>`.depack` `DePack`</sub> |
-| **Beria**<br/><sub>`.beria` `Beria`</sub> | **WinLite**<br/><sub>`.winlite` `WinLite`</sub> | **PE-X**<br/><sub>`.pex` `PE-X`</sub> | **StealthPE**<br/><sub>`.stealth` `StealthPE`</sub> | **VGCrypt**<br/><sub>`.vgcrypt` `VGCrypt`</sub> |
-| **UPX-Scrambler**<br/><sub>`.upxsc` `UPX-Scrambler`</sub> | **ExeFog**<br/><sub>`.exefog` `ExeFog`</sub> | **nPack**<br/><sub>`.npack` `nPack`</sub> | **yzPack**<br/><sub>`.yzpack` `yzPack`</sub> | **Exe32Pack**<br/><sub>`.exe32` `Exe32Pack`</sub> |
-| **PE-Diminisher**<br/><sub>`.pedim` `PE-Diminisher`</sub> | **ASProtect**<br/><sub>`.aspr` `.adata`</sub> | **Shrink32**<br/><sub>`.shk32` `Shrink32`</sub> | **ExeShield**<br/><sub>`.eshield` `ExeShield`</sub> | **SimplePack**<br/><sub>`.spack` `SimplePack`</sub> |
-| **UPX-Lock**<br/><sub>`.upxlock` `UPX-Lock`</sub> | **PE-Guard**<br/><sub>`.peguard` `PE-Guard`</sub> | **WinKripter**<br/><sub>`.wkript` `WinKripter`</sub> | **Cryptor**<br/><sub>`.cryptor` `Cryptor`</sub> | **MoleBox-Pro**<br/><sub>`.mbpro` `MoleBoxPro`</sub> |
+| **MEW**<br/><sub>`MEW` `MEW11`</sub> | [**PELock**](https://www.pelock.com/)<br/><sub>`.pelock` `PELOCKnt`</sub> | [**PEBundle**](https://bitsum.com/)<br/><sub>`.pebundl` `PEBundle`</sub> | **Yoda**<br/><sub>`.yP` `.yC`</sub> | **ExeStealth**<br/><sub>`.exesteal` `ExeStealth`</sub> |
+| [**MoleBox**](https://www.molebox.com/)<br/><sub>`.molebox` `MoleBox`</sub> | **Morphine**<br/><sub>`.morphin` `Morphine`</sub> | **eXPressor**<br/><sub>`.exp` `eXPressor`</sub> | **Shrinker**<br/><sub>`.shrink` `Shrinker`</sub> | **PE-Armor**<br/><sub>`.pearmor` `PE-Armor`</sub> |
+| **PCShrink**<br/><sub>`.pcshrin` `PCShrink`</sub> | **Wwpack32**<br/><sub>`.wwpack` `WWPack32`</sub> | **NeoLite**<br/><sub>`.neolite` `NeoLite`</sub> | **Telock**<br/><sub>`.telock` `tElock`</sub> | **PE-PACK**<br/><sub>`.pepack` `PE-PACK`</sub> |
+| **Crypter**<br/><sub>`.crypter` `Crypter`</sub> | **Virogen**<br/><sub>`.virogen` `Virogen`</sub> | **ACProtect**<br/><sub>`.acprote` `ACProtect`</sub> | **PE-Crypt**<br/><sub>`.pecrypt` `PE-Crypt`</sub> | [**BeRoEXEPacker**](https://github.com/BeRo1985/beroexepacker)<br/><sub>`.bero` `BeRoEXEPacker`</sub> |
+| [**Crinkler**](https://www.crinkler.net/)<br/><sub>`.crinkle` `Crinkler`</sub> | **Packman**<br/><sub>`.packman` `Packman`</sub> | **PE-Scrambler**<br/><sub>`.pescram` `PE-Scrambler`</sub> | **KByS**<br/><sub>`.kbys` `KByS`</sub> | **XComp**<br/><sub>`XComp` `XPack`</sub> |
+| **AHPack**<br/><sub>`.ahpack` `AHPack`</sub> | **CExe**<br/><sub>`.cexe` `CExe`</sub> | **PKLITE32**<br/><sub>`.pklite` `PKLITE32`</sub> | **DePack**<br/><sub>`.depack` `DePack`</sub> | **Beria**<br/><sub>`.beria` `Beria`</sub> |
+| **WinLite**<br/><sub>`.winlite` `WinLite`</sub> | **PE-X**<br/><sub>`.pex` `PE-X`</sub> | **StealthPE**<br/><sub>`.stealth` `StealthPE`</sub> | **VGCrypt**<br/><sub>`.vgcrypt` `VGCrypt`</sub> | **UPX-Scrambler**<br/><sub>`.upxsc` `UPX-Scrambler`</sub> |
+| **ExeFog**<br/><sub>`.exefog` `ExeFog`</sub> | **nPack**<br/><sub>`.npack` `nPack`</sub> | **yzPack**<br/><sub>`.yzpack` `yzPack`</sub> | **Exe32Pack**<br/><sub>`.exe32` `Exe32Pack`</sub> | **PE-Diminisher**<br/><sub>`.pedim` `PE-Diminisher`</sub> |
+| **ASProtect**<br/><sub>`.aspr` `.adata`</sub> | **Shrink32**<br/><sub>`.shk32` `Shrink32`</sub> | **ExeShield**<br/><sub>`.eshield` `ExeShield`</sub> | **SimplePack**<br/><sub>`.spack` `SimplePack`</sub> | **UPX-Lock**<br/><sub>`.upxlock` `UPX-Lock`</sub> |
+| **PE-Guard**<br/><sub>`.peguard` `PE-Guard`</sub> | **WinKripter**<br/><sub>`.wkript` `WinKripter`</sub> | **Cryptor**<br/><sub>`.cryptor` `Cryptor`</sub> | **MoleBox-Pro**<br/><sub>`.mbpro` `MoleBoxPro`</sub> |  |
 
 ### 仅识别（44）
 

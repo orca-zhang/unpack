@@ -1,7 +1,7 @@
 {
   "text": {
     "Capability categories, not a claim of full commercial protector removal.": "按实际能力分类：解码、有限静态恢复、仅识别。",
-    "5 native decoders + 1 external UPX path. LZMA requires explicit selection.": "5 个原生解码器 + 官方 UPX 后端；LZMA-Alone 需显式指定。",
+    "6 native decoders + 1 external UPX path. LZMA requires explicit selection.": "6 个原生解码器 + 官方 UPX 后端；LZMA-Alone 需显式指定。",
     "Sample": "样本",
     "Packed / unpacked bytes": "加壳 / 解包字节数",
     "Ratio": "大小比",
@@ -56,7 +56,7 @@
     "LZMA-Alone needs explicit selection. UPX needs an installed executable; recovery does not promise runnable output.": "LZMA-Alone 需显式指定；UPX 需安装官方程序；静态恢复不保证程序可运行。",
     "How Unpack processes each layer": "Unpack 如何逐层处理文件",
     "Unpack — see through every layer": "Unpack — 看清每一层",
-    "Unpack 2.0, executable packer analysis with a Rust core and a compatible Go SDK. One hundred ten built-in formats and five native decoders. An exploded package illustrates GZIP, XZ, UPX and the resulting executable.": "Unpack 2.0 可执行文件壳分析工具，采用 Rust 核心与兼容 Go SDK。110 种内置格式，5 个原生解码器。分层图展示 GZIP、XZ、UPX 与解包结果。",
+    "Unpack 2.0, executable packer analysis with a Rust core and a compatible Go SDK. One hundred ten built-in formats and six native decoders. An exploded package illustrates GZIP, XZ, UPX and the resulting executable.": "Unpack 2.0 可执行文件壳分析工具，采用 Rust 核心与兼容 Go SDK。110 种内置格式，6 个原生解码器。分层图展示 GZIP、XZ、UPX 与解包结果。",
     "See through": "看清",
     "every layer.": "每一层。",
     "Executable packer analysis. Built on Rust.": "可执行文件壳分析，基于 Rust 构建。",

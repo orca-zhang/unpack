@@ -111,6 +111,16 @@ fn copy_match(output: &mut Vec<u8>, offset: usize, length: usize, limit: usize) 
 /// Decode a raw aPLib stream, requiring an explicit end marker and rejecting trailing bytes.
 /// `max_size` bounds every literal and overlapping match before writing to the output.
 pub fn decompress(data: &[u8], max_size: usize) -> Result<Vec<u8>> {
+    let (output, consumed) = decompress_stream(data, max_size)?;
+    if consumed != data.len() {
+        return Err(Error::invalid("trailing aPLib data"));
+    }
+    Ok(output)
+}
+
+/// Decode one raw aPLib stream from the start of `data`, returning `(output, bytes_consumed)`.
+/// Used by container/packer formats (e.g. FSG 1.33) that concatenate multiple aPLib streams.
+pub fn decompress_stream(data: &[u8], max_size: usize) -> Result<(Vec<u8>, usize)> {
     if max_size == 0 || max_size > 1024 * 1024 * 1024 {
         return Err(Error::limit("invalid aPLib output limit"));
     }
@@ -158,10 +168,7 @@ pub fn decompress(data: &[u8], max_size: usize) -> Result<Vec<u8>> {
             let code = bits.byte()?;
             let offset = (code >> 1) as usize;
             if offset == 0 {
-                if bits.pos != data.len() {
-                    return Err(Error::invalid("trailing aPLib data"));
-                }
-                return Ok(output);
+                return Ok((output, bits.pos));
             }
             copy_match(&mut output, offset, 2 + (code & 1) as usize, max_size)?;
             last_offset = offset;

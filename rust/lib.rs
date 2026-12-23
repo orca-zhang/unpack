@@ -6,9 +6,12 @@ mod backend;
 pub mod compression;
 mod detect;
 mod ffi;
+pub mod fsg;
 pub mod macho;
+pub mod mpress;
 pub mod pe;
 mod recover;
+pub mod rlpack;
 
 pub use detect::{Detection, FORMATS, Format, Support, detect, detect_filtered, detect_format};
 use serde::Serialize;
@@ -204,6 +207,18 @@ fn unpack_using(
         let next = match detection.support {
             Support::Unpack if detection.name == "AP32" => {
                 aplib::unpack(&result.data, options.max_size)?
+            }
+            Support::Unpack if detection.name == "RLPack" => {
+                rlpack::unpack(&result.data, options.max_size)?
+            }
+            Support::Unpack if detection.name == "FSG" => {
+                fsg::unpack(&result.data, options.max_size)?
+            }
+            Support::Unpack if detection.name == "ASPack" => {
+                aspack::unpack_native(&result.data, options.max_size)?
+            }
+            Support::Unpack if detection.name == "MPRESS" => {
+                mpress::unpack(&result.data, options.max_size)?
             }
             Support::Unpack if compression::NAMES.contains(&detection.name.as_str()) => {
                 compression::unpack(&result.data, &detection.name, options.max_size)?

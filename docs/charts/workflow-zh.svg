@@ -23,7 +23,7 @@
 <path d="M410 142H434M684 142H702" fill="none" stroke="#809891" stroke-width="1.5" marker-end="url(#arrow)" />
 <rect x="438" y="110" width="246.000" height="64" rx="10" fill="#e1f1e8" />
 <text x="454" y="135" font-size="15" fill="#152e2b" text-anchor="start">01  原生解码</text>
-<text x="454" y="156" font-size="11" fill="#526966" text-anchor="start">AP32 / GZIP / ZLIB / XZ / LZMA</text>
+<text x="454" y="156" font-size="11" fill="#526966" text-anchor="start">AP32 / GZIP / ZLIB / XZ / LZMA / RLPack</text>
 <path d="M410 226H434M684 226H702" fill="none" stroke="#809891" stroke-width="1.5" marker-end="url(#arrow)" />
 <rect x="438" y="194" width="246.000" height="64" rx="10" fill="#e6edf3" />
 <text x="454" y="219" font-size="15" fill="#152e2b" text-anchor="start">02  官方 UPX 后端</text>
@@ -31,7 +31,7 @@
 <path d="M410 310H434M684 310H702" fill="none" stroke="#809891" stroke-width="1.5" marker-end="url(#arrow)" />
 <rect x="438" y="278" width="246.000" height="64" rx="10" fill="#fcf0df" />
 <text x="454" y="303" font-size="15" fill="#152e2b" text-anchor="start">03  静态 PE 恢复</text>
-<text x="454" y="324" font-size="11" fill="#526966" text-anchor="start">60 种壳 / 需显式启用</text>
+<text x="454" y="324" font-size="11" fill="#526966" text-anchor="start">59 种壳 / 需显式启用</text>
 <path d="M410 394H434M684 394H702" fill="none" stroke="#809891" stroke-width="1.5" marker-end="url(#arrow)" />
 <rect x="438" y="362" width="246.000" height="64" rx="10" fill="#ecf0f2" />
 <text x="454" y="387" font-size="15" fill="#152e2b" text-anchor="start">04  仅识别</text>

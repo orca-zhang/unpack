@@ -21,22 +21,56 @@ fn real_packer_versions_are_recognized_and_unsupported_recovery_is_explicit() {
             sample["compatibility_id"].as_u64().unwrap() as u32,
             "{name}"
         );
-        assert_eq!(found.support, Support::Recovery);
-        for recovery in [false, true] {
-            let error = unpack(
-                &input,
-                &Options {
-                    allow_recovery: recovery,
-                    ..Options::default()
-                },
-            )
-            .unwrap_err();
-            assert_eq!(error.code, "unsupported", "{name}: {error}");
-            if recovery {
-                assert!(
-                    error.message.contains("no verifiable original entry point"),
-                    "{name}: {error}"
-                );
+        if name == "fsg-1.33.bin" {
+            assert_eq!(found.support, Support::Unpack, "{name}");
+            let unpacked = unpack(&input, &Options::default()).unwrap();
+            assert_eq!(unpacked.history.len(), 1);
+            assert_eq!(unpacked.history[0].packer_name, "FSG");
+            assert_eq!(unpacked.history[0].support, Support::Unpack);
+            let pe = Pe::parse(&unpacked.data).unwrap();
+            assert_eq!(pe.entry, 0x126c);
+            assert_eq!(pe.sections.len(), 17);
+            assert!(detect(&unpacked.data).unwrap().is_none());
+        } else if found.name == "MPRESS" {
+            assert_eq!(found.support, Support::Unpack, "{name}");
+            let unpacked = unpack(&input, &Options::default()).unwrap();
+            assert_eq!(unpacked.history.len(), 1);
+            assert_eq!(unpacked.history[0].packer_name, "MPRESS");
+            assert_eq!(unpacked.history[0].support, Support::Unpack);
+            let pe = Pe::parse(&unpacked.data).unwrap();
+            assert!(!pe.sections.is_empty());
+            assert!(
+                unpacked.data.windows(5).any(|w| w == b"Hello"),
+                "{name}: expected unpacked Hello payload"
+            );
+            assert!(detect(&unpacked.data).unwrap().is_none(), "{name}");
+        } else if name == "aspack-2.12.bin" {
+            assert_eq!(found.support, Support::Unpack, "{name}");
+            let unpacked = unpack(&input, &Options::default()).unwrap();
+            assert_eq!(unpacked.history.len(), 1);
+            assert_eq!(unpacked.history[0].packer_name, "ASPack");
+            assert_eq!(unpacked.history[0].support, Support::Unpack);
+            let pe = Pe::parse(&unpacked.data).unwrap();
+            assert_eq!(pe.entry, 0x5b89b);
+            assert!(detect(&unpacked.data).unwrap().is_none(), "{name}");
+        } else {
+            assert_eq!(found.support, Support::Recovery);
+            for recovery in [false, true] {
+                let error = unpack(
+                    &input,
+                    &Options {
+                        allow_recovery: recovery,
+                        ..Options::default()
+                    },
+                )
+                .unwrap_err();
+                assert_eq!(error.code, "unsupported", "{name}: {error}");
+                if recovery {
+                    assert!(
+                        error.message.contains("no verifiable original entry point"),
+                        "{name}: {error}"
+                    );
+                }
             }
         }
         versions.insert((
