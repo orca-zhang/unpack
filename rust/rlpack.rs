@@ -77,9 +77,7 @@ pub fn locate(data: &[u8], pe: &Pe) -> Option<StubLayout> {
     let lzma_rva = ebp_rva.checked_add(lzma_disp)?;
     let lzma_off = pe.offset(lzma_rva).ok()?;
     let lzma_head = data.get(lzma_off..lzma_off.checked_add(0x40)?)?;
-    if memchr::memmem::find(lzma_head, RLPACK_LZMA_INIT).is_none() {
-        return None;
-    }
+    memchr::memmem::find(lzma_head, RLPACK_LZMA_INIT)?;
 
     // Find `lea esi, [ebp + table_disp]` (8d b5 <disp>) in the main stub.
     let table_disp = find_lea_ebp(stub.get(..0x80)?, 0xb5)?;
@@ -153,7 +151,9 @@ fn find_lea_ebp(code: &[u8], modrm: u8) -> Option<u32> {
 pub fn unpack(data: &[u8], max_size: usize) -> Result<Vec<u8>> {
     let pe = Pe::parse(data)?;
     if pe.is_64 {
-        return Err(Error::unsupported("RLPack 64-bit unpacking is not supported"));
+        return Err(Error::unsupported(
+            "RLPack 64-bit unpacking is not supported",
+        ));
     }
     let layout = locate(data, &pe)
         .ok_or_else(|| Error::invalid("RLPack loader stub not found or unsupported variant"))?;
@@ -359,11 +359,13 @@ pub fn unpack(data: &[u8], max_size: usize) -> Result<Vec<u8>> {
     // Verify rebuilt PE parses cleanly and OEP points to an executable section.
     let rebuilt = Pe::parse(&output)?;
     if rebuilt.offset(oep).is_err()
-        || !rebuilt
+        || rebuilt
             .section_at(oep)
-            .is_some_and(|s| s.flags & 0x2000_0020 != 0)
+            .is_none_or(|s| s.flags & 0x2000_0020 == 0)
     {
-        return Err(Error::invalid("RLPack rebuilt OEP is not inside a code section"));
+        return Err(Error::invalid(
+            "RLPack rebuilt OEP is not inside a code section",
+        ));
     }
 
     Ok(output)
@@ -374,7 +376,11 @@ fn align_up(value: usize, align: usize) -> usize {
         value
     } else {
         let rem = value % align;
-        if rem == 0 { value } else { value + (align - rem) }
+        if rem == 0 {
+            value
+        } else {
+            value + (align - rem)
+        }
     }
 }
 
@@ -537,8 +543,14 @@ pub fn lzma_decode_rlpack(src: &[u8], max_out: usize) -> Result<Vec<u8>> {
             }
             while sym < 0x100 {
                 sym = (sym << 1)
-                    | decode_bit(src, &mut idx, &mut range, &mut code, &mut probs, prob_base + sym)?
-                        as usize;
+                    | decode_bit(
+                        src,
+                        &mut idx,
+                        &mut range,
+                        &mut code,
+                        &mut probs,
+                        prob_base + sym,
+                    )? as usize;
             }
             prev = sym as u8;
             out.push(prev);
@@ -551,8 +563,24 @@ pub fn lzma_decode_rlpack(src: &[u8], max_out: usize) -> Result<Vec<u8>> {
             };
         } else {
             let length;
-            if decode_bit(src, &mut idx, &mut range, &mut code, &mut probs, 192 + state)? == 1 {
-                if decode_bit(src, &mut idx, &mut range, &mut code, &mut probs, 204 + state)? == 0 {
+            if decode_bit(
+                src,
+                &mut idx,
+                &mut range,
+                &mut code,
+                &mut probs,
+                192 + state,
+            )? == 1
+            {
+                if decode_bit(
+                    src,
+                    &mut idx,
+                    &mut range,
+                    &mut code,
+                    &mut probs,
+                    204 + state,
+                )? == 0
+                {
                     if decode_bit(
                         src,
                         &mut idx,
@@ -607,7 +635,8 @@ pub fn lzma_decode_rlpack(src: &[u8], max_out: usize) -> Result<Vec<u8>> {
                     rep1 = rep0;
                     rep0 = dist;
                 }
-                length = decode_len(src, &mut idx, &mut range, &mut code, &mut probs, 1332, ps)? + 2;
+                length =
+                    decode_len(src, &mut idx, &mut range, &mut code, &mut probs, 1332, ps)? + 2;
                 state = if state < 7 { 8 } else { 11 };
             } else {
                 rep3 = rep2;
@@ -652,13 +681,7 @@ pub fn lzma_decode_rlpack(src: &[u8], max_out: usize) -> Result<Vec<u8>> {
                         }
                         d = d.wrapping_add(t << 4);
                         d = d.wrapping_add(bit_tree_rev(
-                            src,
-                            &mut idx,
-                            &mut range,
-                            &mut code,
-                            &mut probs,
-                            802,
-                            4,
+                            src, &mut idx, &mut range, &mut code, &mut probs, 802, 4,
                         )? as u32);
                     }
                     d

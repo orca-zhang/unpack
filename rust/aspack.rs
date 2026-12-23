@@ -101,9 +101,7 @@ pub fn locate_native(data: &[u8], pe: &Pe) -> Option<NativeLayout> {
     let ep_off = pe.offset(pe.entry).ok()?;
     let stub = data.get(ep_off..ep_off.checked_add(0x800)?)?;
 
-    if memchr::memmem::find(stub, EXTRA_BITS_SIG).is_none() {
-        return None;
-    }
+    memchr::memmem::find(stub, EXTRA_BITS_SIG)?;
 
     // Extract the E8/E9 CALL/JMP filter marker byte from `cmp al, 0xe8 ... cmp byte ptr [esi], <marker>`.
     let e8_pos = memchr::memmem::find(stub, &[0x3c, 0xe8])?;
@@ -161,8 +159,9 @@ pub fn detect_native(data: &[u8], pe: &Pe) -> Option<&'static str> {
 /// applying the E8/E9 CALL/JMP unfilter, and setting the OEP.
 pub fn unpack_native(data: &[u8], max_size: usize) -> Result<Vec<u8>> {
     let pe = Pe::parse(data)?;
-    let native = locate_native(data, &pe)
-        .ok_or_else(|| Error::unsupported("ASPack: unsupported stub layout for native unpacking"))?;
+    let native = locate_native(data, &pe).ok_or_else(|| {
+        Error::unsupported("ASPack: unsupported stub layout for native unpacking")
+    })?;
 
     let mut output = data.to_vec();
     let mut total_unpacked = 0usize;
@@ -215,7 +214,9 @@ pub fn unpack_native(data: &[u8], max_size: usize) -> Result<Vec<u8>> {
         .cloned()
         .collect();
     if keep_sections.is_empty() {
-        return Err(Error::invalid("ASPack: no target sections left after unpacking"));
+        return Err(Error::invalid(
+            "ASPack: no target sections left after unpacking",
+        ));
     }
 
     output.clear();
@@ -228,11 +229,7 @@ pub fn unpack_native(data: &[u8], max_size: usize) -> Result<Vec<u8>> {
 
     let mut next_raw = headers_size;
     for (i, sec) in keep_sections.iter().enumerate() {
-        let base_raw_len = if sec.size > 0 {
-            sec.size as usize
-        } else {
-            0
-        };
+        let base_raw_len = if sec.size > 0 { sec.size as usize } else { 0 };
         // Start with existing raw bytes (for partially packed sections like `.rsrc`).
         let mut sec_bytes = if base_raw_len > 0 {
             data.get(sec.offset as usize..sec.offset as usize + base_raw_len)
@@ -243,9 +240,7 @@ pub fn unpack_native(data: &[u8], max_size: usize) -> Result<Vec<u8>> {
         };
         // Overlay every decoded block belonging to this section.
         for (block_rva, block_data) in &decoded_blocks {
-            if *block_rva >= sec.rva
-                && *block_rva - sec.rva < sec.virtual_size.max(sec.size)
-            {
+            if *block_rva >= sec.rva && *block_rva - sec.rva < sec.virtual_size.max(sec.size) {
                 let rel = (*block_rva - sec.rva) as usize;
                 let end = rel
                     .checked_add(block_data.len())
@@ -295,11 +290,13 @@ pub fn unpack_native(data: &[u8], max_size: usize) -> Result<Vec<u8>> {
 
     let rebuilt = Pe::parse(&output)?;
     if rebuilt.offset(native.oep_rva).is_err()
-        || !rebuilt
+        || rebuilt
             .section_at(native.oep_rva)
-            .is_some_and(|s| s.flags & 0x2000_0020 != 0)
+            .is_none_or(|s| s.flags & 0x2000_0020 == 0)
     {
-        return Err(Error::invalid("ASPack rebuilt OEP is not inside a code section"));
+        return Err(Error::invalid(
+            "ASPack rebuilt OEP is not inside a code section",
+        ));
     }
     Ok(output)
 }
@@ -324,7 +321,11 @@ fn align_up(value: usize, align: usize) -> usize {
         value
     } else {
         let rem = value % align;
-        if rem == 0 { value } else { value + (align - rem) }
+        if rem == 0 {
+            value
+        } else {
+            value + (align - rem)
+        }
     }
 }
 
@@ -457,7 +458,9 @@ pub fn decompress_huff_lz(src: &[u8], expected: usize) -> Result<Vec<u8>> {
     let mut rep = [0usize; 3];
     let mut out = Vec::with_capacity(expected.min(65536));
 
-    let read_tables = |bits: &mut BitReader<'_>, prev: &mut [u8; NUM_TOTAL_SYMS]| -> Result<(HuffTable, HuffTable, HuffTable, bool)> {
+    let read_tables = |bits: &mut BitReader<'_>,
+                       prev: &mut [u8; NUM_TOTAL_SYMS]|
+     -> Result<(HuffTable, HuffTable, HuffTable, bool)> {
         if bits.read_bits(1) == 0 {
             prev.fill(0);
         }
@@ -544,8 +547,7 @@ pub fn decompress_huff_lz(src: &[u8], expected: usize) -> Result<Vec<u8>> {
                 dist = rep[0];
             } else if dist < 3 {
                 let d = rep[dist];
-                rep[dist] = rep[0];
-                rep[0] = d;
+                rep.swap(dist, 0);
                 dist = d;
             } else {
                 dist -= 3;

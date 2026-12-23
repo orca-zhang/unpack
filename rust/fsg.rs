@@ -9,9 +9,7 @@ use crate::{
 
 /// Signature immediately after `mov esi, <table_va>` in FSG 1.33 stubs:
 /// `lodsd; xchg eax, ebx; lodsd; xchg eax, edi; lodsd; push esi; xchg eax, esi; mov dl, 0x80; movsb`
-const FSG133_STUB_SIG: &[u8] = &[
-    0xad, 0x93, 0xad, 0x97, 0xad, 0x56, 0x96, 0xb2, 0x80, 0xa4,
-];
+const FSG133_STUB_SIG: &[u8] = &[0xad, 0x93, 0xad, 0x97, 0xad, 0x56, 0x96, 0xb2, 0x80, 0xa4];
 
 /// End-of-table jump to OEP in FSG 1.33: `dec byte ptr [esi]; je <rel32>`
 const FSG133_OEP_JMP: &[u8] = &[0xfe, 0x0e, 0x0f, 0x84];
@@ -183,11 +181,13 @@ pub fn unpack(data: &[u8], max_size: usize) -> Result<Vec<u8>> {
 
     let rebuilt = Pe::parse(&output)?;
     if rebuilt.offset(layout.oep_rva).is_err()
-        || !rebuilt
+        || rebuilt
             .section_at(layout.oep_rva)
-            .is_some_and(|s| s.flags & 0x2000_0020 != 0)
+            .is_none_or(|s| s.flags & 0x2000_0020 == 0)
     {
-        return Err(Error::invalid("FSG rebuilt OEP is not inside a code section"));
+        return Err(Error::invalid(
+            "FSG rebuilt OEP is not inside a code section",
+        ));
     }
 
     Ok(output)
@@ -198,7 +198,11 @@ fn align_up(value: usize, align: usize) -> usize {
         value
     } else {
         let rem = value % align;
-        if rem == 0 { value } else { value + (align - rem) }
+        if rem == 0 {
+            value
+        } else {
+            value + (align - rem)
+        }
     }
 }
 

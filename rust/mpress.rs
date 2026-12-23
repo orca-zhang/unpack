@@ -12,9 +12,13 @@ use std::io::Read;
 /// Standard MPRESS PE32 entry prologue:
 /// `pushad; call $+5; pop eax; add eax, <disp32>; mov esi, [eax]; add esi, eax; sub eax, eax; mov edi, esi; lodsw; shl eax, 12`
 const MPRESS_PROLOGUE: &[u8] = &[0x60, 0xe8, 0x00, 0x00, 0x00, 0x00, 0x58, 0x05];
-const MPRESS_BODY: &[u8] = &[0x8b, 0x30, 0x03, 0xf0, 0x2b, 0xc0, 0x8b, 0xfe, 0x66, 0xad, 0xc1, 0xe0, 0x0c];
+const MPRESS_BODY: &[u8] = &[
+    0x8b, 0x30, 0x03, 0xf0, 0x2b, 0xc0, 0x8b, 0xfe, 0x66, 0xad, 0xc1, 0xe0, 0x0c,
+];
 /// Stub marker for LZMA1 decoding (`mov ecx, eax; and cl, 0xf0; and al, 0x0f; shl ecx, 12; mov ch, al; lodsb`).
-const MPRESS_LZMA_SIG: &[u8] = &[0x8b, 0xc8, 0x80, 0xe1, 0xf0, 0x24, 0x0f, 0xc1, 0xe1, 0x0c, 0x8a, 0xe8, 0xac];
+const MPRESS_LZMA_SIG: &[u8] = &[
+    0x8b, 0xc8, 0x80, 0xe1, 0xf0, 0x24, 0x0f, 0xc1, 0xe1, 0x0c, 0x8a, 0xe8, 0xac,
+];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Codec {
@@ -85,8 +89,9 @@ pub fn detect(data: &[u8], pe: &Pe) -> Option<&'static str> {
 /// Statically unpack an MPRESS 1.x / 2.x PE32 executable.
 pub fn unpack(data: &[u8], max_size: usize) -> Result<Vec<u8>> {
     let pe = Pe::parse(data)?;
-    let layout = locate(data, &pe)
-        .ok_or_else(|| Error::unsupported("MPRESS: unsupported stub layout for native unpacking"))?;
+    let layout = locate(data, &pe).ok_or_else(|| {
+        Error::unsupported("MPRESS: unsupported stub layout for native unpacking")
+    })?;
 
     let hdr_off = pe.offset(layout.payload_rva)?;
     let pages = u16le(data, hdr_off)? as usize;
@@ -146,7 +151,14 @@ pub fn unpack(data: &[u8], max_size: usize) -> Result<Vec<u8>> {
             if virt_end > size_of_image {
                 size_of_image = virt_end;
             }
-            kept.push((".text".to_string(), unpacked.len() as u32, sec.rva, raw_size as u32, next_raw as u32, 0xe000_0020));
+            kept.push((
+                ".text".to_string(),
+                unpacked.len() as u32,
+                sec.rva,
+                raw_size as u32,
+                next_raw as u32,
+                0xe000_0020,
+            ));
             next_raw = end;
         } else if sec.name.eq_ignore_ascii_case(".MPRESS2") {
             continue;
@@ -161,11 +173,21 @@ pub fn unpack(data: &[u8], max_size: usize) -> Result<Vec<u8>> {
                 .ok_or_else(|| Error::limit("MPRESS rebuilt image exceeds size limit"))?;
             output.resize(end, 0);
             output[next_raw..next_raw + src.len()].copy_from_slice(src);
-            let virt_end = align_up(sec.rva as usize + sec.virtual_size.max(src.len() as u32) as usize, sect_align);
+            let virt_end = align_up(
+                sec.rva as usize + sec.virtual_size.max(src.len() as u32) as usize,
+                sect_align,
+            );
             if virt_end > size_of_image {
                 size_of_image = virt_end;
             }
-            kept.push((sec.name.clone(), sec.virtual_size, sec.rva, raw_size as u32, next_raw as u32, sec.flags));
+            kept.push((
+                sec.name.clone(),
+                sec.virtual_size,
+                sec.rva,
+                raw_size as u32,
+                next_raw as u32,
+                sec.flags,
+            ));
             next_raw = end;
         }
     }
@@ -210,14 +232,9 @@ fn lzma_decode_mpress(src: &[u8], expected: usize) -> Result<Vec<u8>> {
         return Err(Error::invalid("invalid MPRESS LZMA1 properties"));
     }
     let props = ((pb * 5 + lp) * 9 + lc) as u8;
-    let mut reader = lzma_rust2::LzmaReader::new_with_props(
-        &src[2..],
-        expected as u64,
-        props,
-        1 << 23,
-        None,
-    )
-    .map_err(|e| Error::invalid(format!("MPRESS LZMA1 init failed: {e}")))?;
+    let mut reader =
+        lzma_rust2::LzmaReader::new_with_props(&src[2..], expected as u64, props, 1 << 23, None)
+            .map_err(|e| Error::invalid(format!("MPRESS LZMA1 init failed: {e}")))?;
     let mut out = Vec::with_capacity(expected.min(65536));
     (&mut reader)
         .take(expected as u64)
@@ -386,7 +403,11 @@ fn align_up(value: usize, align: usize) -> usize {
         value
     } else {
         let rem = value % align;
-        if rem == 0 { value } else { value + (align - rem) }
+        if rem == 0 {
+            value
+        } else {
+            value + (align - rem)
+        }
     }
 }
 
