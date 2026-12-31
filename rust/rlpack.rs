@@ -1,10 +1,10 @@
-//! RLPack (Full Edition) detection and static LZMA1 unpacking.
+//! RLPack (Full Edition) detection and static unpacking.
 //!
-//! Supports both direct RLPack entry stubs and fake-UPX-wrapped RLPack stubs
-//! (where `.UPX1` section names and a decoy UPX stub jump into the real RLPack
-//! loader stub).
+//! Supports:
+//! - LZMA1 (`lc=8, lp=0, pb=2`) stubs (e.g. RLPack 1.5), including decoy `.UPX1` entry stubs.
+//! - aPLib stubs (e.g. RLPack 1.41 `.RLPack` / `.packed`), reusing `crate::aplib::decompress_stream`.
 use crate::{
-    Error, Result,
+    Error, Result, aplib,
     pe::{Pe, put32, u32le},
 };
 
@@ -18,6 +18,12 @@ const RLPACK_LZMA_INIT: &[u8] = &[
     0xb8, 0x00, 0x04, 0x00, 0x00, 0x33, 0xd2, 0xb9, 0x36, 0x07, 0x03, 0x00, 0xf3, 0xab,
 ];
 
+/// RLPack 1.41's embedded aPLib (`aP_depack_asm`) prologue.
+const RLPACK_APLIB_SIG: &[u8] = &[
+    0x60, 0x8b, 0x74, 0x24, 0x24, 0x8b, 0x7c, 0x24, 0x28, 0xfc, 0xb2, 0x80, 0x33, 0xdb, 0xa4, 0xb3,
+    0x02,
+];
+
 const LZMA_LC: usize = 8;
 const LZMA_LP: usize = 0;
 const LZMA_PB: usize = 2;
@@ -25,12 +31,19 @@ const LZMA_POS_MASK: usize = (1 << LZMA_PB) - 1;
 const LZMA_NUM_PROBS: usize = 1846 + (768 << (LZMA_LC + LZMA_LP));
 const MAX_SECTIONS: usize = 64;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StubCodec {
+    Lzma1,
+    Aplib,
+}
+
 #[derive(Debug, Clone)]
 pub struct StubLayout {
     pub stub_rva: u32,
     pub data_disp: u32,
     pub table_disp: u32,
     pub fake_upx: bool,
+    pub codec: StubCodec,
 }
 
 /// Locate the real RLPack stub starting from the PE entry point.
@@ -59,7 +72,7 @@ pub fn locate(data: &[u8], pe: &Pe) -> Option<StubLayout> {
         return None;
     }
 
-    // Call right after RLPACK_PROLOGUE unpacks the inner RLPack stub/metadata via LZMA1.
+    // Call right after RLPACK_PROLOGUE unpacks the inner RLPack stub/metadata.
     if stub.get(13) != Some(&0xe8) {
         return None;
     }
@@ -68,16 +81,22 @@ pub fn locate(data: &[u8], pe: &Pe) -> Option<StubLayout> {
     let init_off = pe.offset(init_rva).ok()?;
     let init_code = data.get(init_off..init_off.checked_add(0x60)?)?;
 
-    // Find `lea ebx, [ebp + lzma_disp]` (8d 9d <disp>) and `lea eax, [ebp + data_disp]` (8d 85 <disp>)
-    let lzma_disp = find_lea_ebp(init_code, 0x9d)?;
+    // Find `lea ebx, [ebp + decomp_disp]` (8d 9d <disp>) and `lea eax, [ebp + data_disp]` (8d 85 <disp>)
+    let decomp_disp = find_lea_ebp(init_code, 0x9d)?;
     let data_disp = find_lea_ebp(init_code, 0x85)?;
 
-    // Verify `ebp = stub_rva + 6` points to RLPack's lc=8, lp=0, pb=2 LZMA1 decoder.
+    // Verify `ebp = stub_rva + 6` points to either RLPack's LZMA1 decoder or aPLib decoder.
     let ebp_rva = stub_rva.checked_add(6)?;
-    let lzma_rva = ebp_rva.checked_add(lzma_disp)?;
-    let lzma_off = pe.offset(lzma_rva).ok()?;
-    let lzma_head = data.get(lzma_off..lzma_off.checked_add(0x40)?)?;
-    memchr::memmem::find(lzma_head, RLPACK_LZMA_INIT)?;
+    let decomp_rva = ebp_rva.checked_add(decomp_disp)?;
+    let decomp_off = pe.offset(decomp_rva).ok()?;
+    let decomp_head = data.get(decomp_off..decomp_off.checked_add(0x40)?)?;
+    let codec = if memchr::memmem::find(decomp_head, RLPACK_LZMA_INIT).is_some() {
+        StubCodec::Lzma1
+    } else if decomp_head.starts_with(RLPACK_APLIB_SIG) {
+        StubCodec::Aplib
+    } else {
+        return None;
+    };
 
     // Find `lea esi, [ebp + table_disp]` (8d b5 <disp>) in the main stub.
     let table_disp = find_lea_ebp(stub.get(..0x80)?, 0xb5)?;
@@ -94,16 +113,18 @@ pub fn locate(data: &[u8], pe: &Pe) -> Option<StubLayout> {
         data_disp,
         table_disp,
         fake_upx,
+        codec,
     })
 }
 
 /// Returns detection evidence if the PE file is packed with RLPack.
 pub fn detect(data: &[u8], pe: &Pe) -> Option<&'static str> {
     let layout = locate(data, pe)?;
-    if layout.fake_upx {
-        Some("RLPack stub behind decoy UPX entry")
-    } else {
-        Some("RLPack LZMA1 loader stub")
+    match (layout.codec, layout.fake_upx) {
+        (StubCodec::Lzma1, true) => Some("RLPack stub behind decoy UPX entry"),
+        (StubCodec::Lzma1, false) => Some("RLPack LZMA1 loader stub"),
+        (StubCodec::Aplib, true) => Some("RLPack aPLib stub behind decoy UPX entry"),
+        (StubCodec::Aplib, false) => Some("RLPack aPLib loader stub"),
     }
 }
 
@@ -168,7 +189,10 @@ pub fn unpack(data: &[u8], max_size: usize) -> Result<Vec<u8>> {
     let data_off = pe.offset(data_rva)?;
 
     let stub_cap = max_size.min(0x80_000);
-    let inner_stub = lzma_decode_rlpack(&data[data_off..], stub_cap)?;
+    let inner_stub = match layout.codec {
+        StubCodec::Lzma1 => lzma_decode_rlpack(&data[data_off..], stub_cap)?,
+        StubCodec::Aplib => aplib::decompress_stream(&data[data_off..], stub_cap)?.0,
+    };
 
     let table_off = (layout.table_disp - layout.data_disp) as usize;
     if table_off >= inner_stub.len() {
@@ -189,9 +213,13 @@ pub fn unpack(data: &[u8], max_size: usize) -> Result<Vec<u8>> {
         sections.push((src_rva, dst_rva));
     }
 
-    let oep = oep.ok_or_else(|| Error::invalid("RLPack section table missing OEP sentinel"))?;
+    let mut oep = oep.ok_or_else(|| Error::invalid("RLPack section table missing OEP sentinel"))?;
     if sections.is_empty() {
         return Err(Error::invalid("RLPack section table is empty"));
+    }
+    let min_dst_rva = sections.iter().map(|&(_, d)| d).min().unwrap_or(0x1000);
+    if oep == 0 {
+        oep = min_dst_rva;
     }
 
     // Decompress all sections and determine the total virtual image span.
@@ -204,7 +232,10 @@ pub fn unpack(data: &[u8], max_size: usize) -> Result<Vec<u8>> {
         if remaining == 0 {
             return Err(Error::limit("RLPack unpacked output exceeds size limit"));
         }
-        let buf = lzma_decode_rlpack(&data[src_off..], remaining)?;
+        let buf = match layout.codec {
+            StubCodec::Lzma1 => lzma_decode_rlpack(&data[src_off..], remaining)?,
+            StubCodec::Aplib => aplib::decompress_stream(&data[src_off..], remaining)?.0,
+        };
         total_bytes = total_bytes
             .checked_add(buf.len())
             .filter(|&v| v <= max_size)
@@ -219,6 +250,39 @@ pub fn unpack(data: &[u8], max_size: usize) -> Result<Vec<u8>> {
             max_end_rva = end_rva;
         }
         decoded.push((dst_rva, buf));
+    }
+
+    // For RLPack 1.5 (LZMA1), apply E8/E9 unfilter, restore stolen instructions,
+    // and statically reconstruct the hashed Import Directory when host DLLs exist.
+    let mut rebuilt_imports: Option<(u32, u32)> = None;
+    if layout.codec == StubCodec::Lzma1 {
+        let image_base = u32::try_from(pe.image_base).unwrap_or(0x0040_0000);
+        // 1. Undo RLPack's E8/E9 call/jmp filter on the code section.
+        if let Some((_, code_buf)) = decoded.iter_mut().find(|(rva, _)| *rva == min_dst_rva) {
+            unfilter_rlpack_e8e9(code_buf);
+            // If `min_dst_rva` starts with `push 0; call rel32` (WinMain stub), use it as real OEP.
+            if code_buf.len() >= 7
+                && code_buf[0] == 0x6a
+                && code_buf[1] == 0x00
+                && code_buf[2] == 0xe8
+            {
+                oep = min_dst_rva;
+            }
+        }
+        // 2. Restore stolen/emulated instructions from `[ebp + 0x67a6]`.
+        if let Ok(api_tbl_rva) = u32le(&inner_stub, 0x67a6usize.saturating_sub(0x0bc0)) {
+            if api_tbl_rva != 0 {
+                if let Ok(api_off) = pe.offset(api_tbl_rva) {
+                    if let Ok(api_tbl) = lzma_decode_rlpack(&data[api_off..], 0x10_000) {
+                        restore_stolen_instructions(&mut decoded, &api_tbl, image_base);
+                    }
+                }
+            }
+        }
+        // 3. Decrypt, decompress, resolve API hashes, and write a standard Import Directory.
+        if let Ok(stub_off) = pe.offset(layout.stub_rva) {
+            rebuilt_imports = rebuild_rlpack_imports(&data[stub_off..], &inner_stub, &mut decoded);
+        }
     }
 
     // Build a clean PE image:
@@ -333,10 +397,11 @@ pub fn unpack(data: &[u8], max_size: usize) -> Result<Vec<u8>> {
         put32(&mut output, pe.directories + 16, new_res_rva)?;
         put32(&mut output, pe.directories + 20, new_res_size)?;
     }
-    // Clear packed Import directory (RLPack compresses/redirects IAT inside the stub).
+    // Restore rebuilt Import Directory if resolved, otherwise clear packed directory.
     if pe.directory_count > 1 {
-        put32(&mut output, pe.directories + 8, 0)?;
-        put32(&mut output, pe.directories + 12, 0)?;
+        let (imp_rva, imp_size) = rebuilt_imports.unwrap_or((0, 0));
+        put32(&mut output, pe.directories + 8, imp_rva)?;
+        put32(&mut output, pe.directories + 12, imp_size)?;
     }
 
     // Write section headers.
@@ -369,6 +434,313 @@ pub fn unpack(data: &[u8], max_size: usize) -> Result<Vec<u8>> {
     }
 
     Ok(output)
+}
+
+/// Undo RLPack's E8/E9 relative call/jmp filter (`e8/e9 01 00 <hi> <lo>`).
+fn unfilter_rlpack_e8e9(buf: &mut [u8]) {
+    let mut i = 0usize;
+    while i + 5 <= buf.len() {
+        let op = buf[i];
+        if (op == 0xe8 || op == 0xe9) && buf[i + 1] == 0x01 {
+            let tgt = u32::from_be_bytes([0, buf[i + 2], buf[i + 3], buf[i + 4]]) as usize;
+            if tgt < buf.len() {
+                let rel = (tgt as u32).wrapping_sub((i + 5) as u32);
+                buf[i + 1..i + 5].copy_from_slice(&rel.to_le_bytes());
+                i += 5;
+                continue;
+            }
+        }
+        i += 1;
+    }
+}
+
+/// Restore RLPack 1.5's stolen/emulated instructions back into decoded sections.
+fn restore_stolen_instructions(decoded: &mut [(u32, Vec<u8>)], api_tbl: &[u8], image_base: u32) {
+    let count = api_tbl.len() / 12;
+    for idx in 0..count {
+        let base = idx * 12;
+        let Ok(rva) = u32le(api_tbl, base) else {
+            break;
+        };
+        let Ok(typ) = u32le(api_tbl, base + 4) else {
+            break;
+        };
+        let Ok(tgt) = u32le(api_tbl, base + 8) else {
+            break;
+        };
+        let va = image_base.wrapping_add(tgt);
+        let patch: [u8; 6];
+        let patch_len = match typ {
+            1 => {
+                patch = [
+                    0x68,
+                    va.to_le_bytes()[0],
+                    va.to_le_bytes()[1],
+                    va.to_le_bytes()[2],
+                    va.to_le_bytes()[3],
+                    0,
+                ];
+                5
+            }
+            3 | 16 => {
+                patch = [
+                    0xa1,
+                    va.to_le_bytes()[0],
+                    va.to_le_bytes()[1],
+                    va.to_le_bytes()[2],
+                    va.to_le_bytes()[3],
+                    0,
+                ];
+                5
+            }
+            8 => {
+                patch = [
+                    0xff,
+                    0x35,
+                    va.to_le_bytes()[0],
+                    va.to_le_bytes()[1],
+                    va.to_le_bytes()[2],
+                    va.to_le_bytes()[3],
+                ];
+                6
+            }
+            17 => {
+                patch = [
+                    0xb8,
+                    tgt.to_le_bytes()[0],
+                    tgt.to_le_bytes()[1],
+                    tgt.to_le_bytes()[2],
+                    tgt.to_le_bytes()[3],
+                    0,
+                ];
+                5
+            }
+            18 => {
+                patch = [
+                    0xbb,
+                    tgt.to_le_bytes()[0],
+                    tgt.to_le_bytes()[1],
+                    tgt.to_le_bytes()[2],
+                    tgt.to_le_bytes()[3],
+                    0,
+                ];
+                5
+            }
+            19 => {
+                patch = [
+                    0xb9,
+                    tgt.to_le_bytes()[0],
+                    tgt.to_le_bytes()[1],
+                    tgt.to_le_bytes()[2],
+                    tgt.to_le_bytes()[3],
+                    0,
+                ];
+                5
+            }
+            22 => {
+                patch = [
+                    0x8b,
+                    0x1d,
+                    va.to_le_bytes()[0],
+                    va.to_le_bytes()[1],
+                    va.to_le_bytes()[2],
+                    va.to_le_bytes()[3],
+                ];
+                6
+            }
+            26 => {
+                patch = [
+                    0x05,
+                    tgt.to_le_bytes()[0],
+                    tgt.to_le_bytes()[1],
+                    tgt.to_le_bytes()[2],
+                    tgt.to_le_bytes()[3],
+                    0,
+                ];
+                5
+            }
+            _ => continue,
+        };
+        if let Some((sec_rva, buf)) = decoded
+            .iter_mut()
+            .find(|(sr, b)| rva >= *sr && ((rva - *sr) as usize) + patch_len <= b.len())
+        {
+            let off = (rva - *sec_rva) as usize;
+            buf[off..off + patch_len].copy_from_slice(&patch[..patch_len]);
+        }
+    }
+}
+
+fn rlpack_api_hash(name: &[u8]) -> u32 {
+    let mut h = 0u32;
+    for &b in name {
+        h = h.rotate_left(7);
+        h ^= u32::from(b);
+    }
+    h
+}
+
+/// Statically read a Windows DLL export table from `System32` (never executing the DLL)
+/// and map `rlpack_api_hash(name) -> name`.
+#[cfg(windows)]
+fn load_system_dll_exports(dll_name: &str) -> Option<std::collections::HashMap<u32, String>> {
+    let sys_root = std::env::var_os("SystemRoot")?;
+    let path = std::path::PathBuf::from(sys_root)
+        .join("System32")
+        .join(dll_name);
+    let data = std::fs::read(path).ok()?;
+    let pe = Pe::parse(&data).ok()?;
+    if pe.directory_count == 0 {
+        return None;
+    }
+    let exp_rva = u32le(&data, pe.directories).ok()?;
+    if exp_rva == 0 {
+        return None;
+    }
+    let eo = pe.offset(exp_rva).ok()?;
+    let num_names = u32le(&data, eo + 24).ok()? as usize;
+    let names_rva = u32le(&data, eo + 32).ok()?;
+    let no = pe.offset(names_rva).ok()?;
+    let mut map = std::collections::HashMap::with_capacity(num_names);
+    for i in 0..num_names {
+        let nr = u32le(&data, no + i * 4).ok()?;
+        let po = pe.offset(nr).ok()?;
+        let tail = data.get(po..)?;
+        let end = tail.iter().position(|&b| b == 0)?;
+        let name = &tail[..end];
+        map.insert(
+            rlpack_api_hash(name),
+            String::from_utf8_lossy(name).into_owned(),
+        );
+    }
+    Some(map)
+}
+
+#[cfg(not(windows))]
+fn load_system_dll_exports(_dll_name: &str) -> Option<std::collections::HashMap<u32, String>> {
+    None
+}
+
+/// Decrypt, decompress, resolve hashed APIs, and write a standard PE32 Import Directory
+/// into the section holding the original IAT thunks.
+fn rebuild_rlpack_imports(
+    outer_stub: &[u8],
+    inner_stub: &[u8],
+    decoded: &mut [(u32, Vec<u8>)],
+) -> Option<(u32, u32)> {
+    // 1. Key = rolling hash of first 0x3a1 bytes of outer stub.
+    let mut key = 0u32;
+    for &b in outer_stub.get(..0x3a1)? {
+        key = key.rotate_left(7);
+        key ^= u32::from(b);
+    }
+    let iat_len = u32le(inner_stub, 0x64c3).ok()? as usize;
+    let mut enc = inner_stub
+        .get(0x64c7..0x64c7usize.checked_add(iat_len)?)?
+        .to_vec();
+    for b in &mut enc {
+        *b ^= key as u8;
+        key = key.rotate_left(3);
+    }
+    let iat = lzma_decode_rlpack(&enc, 0x10_000).ok()?;
+
+    // 2. Mask = rolling hash of inner_stub[0x506a-0xbc0 .. 0x5403-0xbc0].
+    let mut mask = 0u32;
+    let m_start = 0x506ausize.checked_sub(0x0bc0)?;
+    let m_end = 0x5403usize.checked_sub(0x0bc0)?;
+    for &b in inner_stub.get(m_start..m_end)? {
+        mask ^= u32::from(b);
+        mask = mask.rotate_left(7);
+    }
+
+    // 3. Parse DLL list until 0x01 sentinel.
+    let mut pos = 0usize;
+    let mut dlls = Vec::new();
+    while *iat.get(pos)? != 1 {
+        let tail = iat.get(pos..)?;
+        let end = tail.iter().position(|&b| b == 0)?;
+        dlls.push(String::from_utf8_lossy(&tail[..end]).into_owned());
+        pos += end + 1;
+    }
+    pos += 1;
+
+    // 4. Resolve every API hash against system DLL export tables.
+    let mut imports: Vec<(String, u32, Vec<String>)> = Vec::with_capacity(dlls.len());
+    for dll in dlls {
+        let ft_rva = u32le(&iat, pos).ok()?;
+        pos += 4;
+        let exports = load_system_dll_exports(&dll)?;
+        let mut funcs = Vec::new();
+        loop {
+            let raw_h = u32le(&iat, pos).ok()?;
+            pos += 4;
+            if raw_h == 0 {
+                break;
+            }
+            let name = exports.get(&(raw_h ^ mask))?.clone();
+            funcs.push(name);
+        }
+        imports.push((dll, ft_rva, funcs));
+    }
+    if imports.is_empty() {
+        return None;
+    }
+
+    // 5. Place the rebuilt Import Directory + strings inside the section owning the first FT_RVA.
+    let first_ft = imports[0].1;
+    let (sec_rva, sec_buf) = decoded
+        .iter_mut()
+        .find(|(sr, b)| first_ft >= *sr && ((first_ft - *sr) as usize) < b.len())?;
+    let idata_rva = *sec_rva;
+    let desc_rva = idata_rva.checked_add(0x100)?;
+    let imp_size = ((imports.len() + 1) * 20) as u32;
+    let mut cur_str_rva = desc_rva.checked_add(imp_size)?;
+
+    // Ensure there is enough room in the section for descriptors + strings.
+    let needed: usize = imports
+        .iter()
+        .map(|(d, _, fs)| d.len() + 1 + fs.iter().map(|f| f.len() + 4).sum::<usize>())
+        .sum();
+    if (cur_str_rva - idata_rva) as usize + needed > sec_buf.len() {
+        return None;
+    }
+
+    for (di, (dll, ft_rva, funcs)) in imports.iter().enumerate() {
+        let dll_rva = cur_str_rva;
+        let o_dll = (dll_rva - idata_rva) as usize;
+        let db = dll.as_bytes();
+        sec_buf[o_dll..o_dll + db.len()].copy_from_slice(db);
+        sec_buf[o_dll + db.len()] = 0;
+        cur_str_rva += db.len() as u32 + 1;
+
+        let d_off = (desc_rva - idata_rva) as usize + di * 20;
+        put32(sec_buf, d_off, 0).ok()?;
+        put32(sec_buf, d_off + 4, 0).ok()?;
+        put32(sec_buf, d_off + 8, 0).ok()?;
+        put32(sec_buf, d_off + 12, dll_rva).ok()?;
+        put32(sec_buf, d_off + 16, *ft_rva).ok()?;
+
+        let ft_off = ft_rva.checked_sub(idata_rva)? as usize;
+        for (fi, fn_name) in funcs.iter().enumerate() {
+            let hn_rva = cur_str_rva;
+            let o_hn = (hn_rva - idata_rva) as usize;
+            let fb = fn_name.as_bytes();
+            sec_buf[o_hn] = 0;
+            sec_buf[o_hn + 1] = 0;
+            sec_buf[o_hn + 2..o_hn + 2 + fb.len()].copy_from_slice(fb);
+            sec_buf[o_hn + 2 + fb.len()] = 0;
+            cur_str_rva += fb.len() as u32 + 3;
+            if cur_str_rva & 1 != 0 {
+                cur_str_rva += 1;
+            }
+            put32(sec_buf, ft_off + fi * 4, hn_rva).ok()?;
+        }
+        put32(sec_buf, ft_off + funcs.len() * 4, 0).ok()?;
+    }
+    let term_off = (desc_rva - idata_rva) as usize + imports.len() * 20;
+    sec_buf[term_off..term_off + 20].fill(0);
+
+    Some((desc_rva, imp_size))
 }
 
 fn align_up(value: usize, align: usize) -> usize {

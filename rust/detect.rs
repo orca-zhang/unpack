@@ -172,7 +172,7 @@ pub const FORMATS: &[Format] = &[
     Format {
         name: "RLPack",
         support: Support::Unpack,
-        sections: &[".rlpack"],
+        sections: &[".rlpack", ".RLPack"],
         signatures: &["RLPack"],
     },
     Format {

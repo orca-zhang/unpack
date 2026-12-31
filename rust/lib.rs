@@ -258,6 +258,30 @@ fn unpack_using(
             return Err(Error::invalid("unpacker produced a malformed executable"));
         }
         result.data = next;
+        match (detection.support, detection.name.as_str()) {
+            (Support::Unpack, "RLPack") => {
+                let has_imports = pe::Pe::parse(&result.data)
+                    .ok()
+                    .filter(|p| p.directory_count > 1)
+                    .and_then(|p| pe::u32le(&result.data, p.directories + 8).ok())
+                    .is_some_and(|rva| rva != 0);
+                if !has_imports {
+                    result.warnings.push(
+                        "RLPack: static section unpack only; compressed/hashed IAT is not reconstructed — output is for static analysis and may not run directly".into(),
+                    );
+                }
+            }
+            (Support::Unpack, "FSG") => result.warnings.push(
+                "FSG: static section unpack only; packed import table is not reconstructed — output is for static analysis and may not run directly".into(),
+            ),
+            (Support::Unpack, "MPRESS") => result.warnings.push(
+                "MPRESS: static section unpack only; packed import directory is not reconstructed — output is for static analysis and may not run directly".into(),
+            ),
+            (Support::Unpack, "ASPack") => result.warnings.push(
+                "ASPack: static section unpack; verify runtime imports and relocations before executing".into(),
+            ),
+            _ => {}
+        }
         result.history.push(LayerInfo {
             packer_name: detection.name.clone(),
             version: detection.version,
