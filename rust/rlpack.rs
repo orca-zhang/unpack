@@ -55,15 +55,14 @@ pub fn locate(data: &[u8], pe: &Pe) -> Option<StubLayout> {
 
     let (stub_rva, fake_upx) = if ep_bytes.starts_with(RLPACK_PROLOGUE) {
         (ep_rva, false)
-    } else if let Some(target) = follow_fake_upx_stub(ep_bytes, ep_rva) {
+    } else {
+        let target = follow_fake_upx_stub(ep_bytes, ep_rva)?;
         let t_off = pe.offset(target).ok()?;
         if data.get(t_off..)?.starts_with(RLPACK_PROLOGUE) {
             (target, true)
         } else {
             return None;
         }
-    } else {
-        return None;
     };
 
     let stub_off = pe.offset(stub_rva).ok()?;
