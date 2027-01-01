@@ -284,7 +284,8 @@
     "name": "RLPack",
     "support": "unpack",
     "sections": [
-      ".rlpack"
+      ".rlpack",
+      ".RLPack"
     ],
     "signatures": [
       "RLPack"
