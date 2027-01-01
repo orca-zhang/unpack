@@ -127,23 +127,32 @@ fn all_legacy_recovery_paths_are_explicit_and_preserve_code() {
 
 #[test]
 fn new_protectors_are_identified_without_claiming_unpacking() {
-    for (name, section) in [
-        ("VMProtect", ".vmp0"),
-        ("Enigma", ".enigma1"),
-        ("MEW", "MEW"),
-        ("PELock", ".pelock"),
-        ("PEBundle", ".pebundl"),
-        ("Yoda", ".yP"),
+    for (name, section, expected) in [
+        ("VMProtect", ".vmp0", Support::DetectOnly),
+        ("Enigma", ".enigma1", Support::DetectOnly),
+        ("MEW", "MEW", Support::Recovery),
+        ("PELock", ".pelock", Support::Recovery),
+        ("PEBundle", ".pebundl", Support::Recovery),
+        ("Yoda", ".yP", Support::Recovery),
     ] {
         let input = synthetic(section, "");
         let found = detect(&input).unwrap().unwrap();
         assert_eq!(found.name, name);
-        assert_eq!(found.support, Support::DetectOnly);
-        for recover in [false, true] {
+        assert_eq!(found.support, expected);
+        let error = unpack(
+            &input,
+            &Options {
+                allow_recovery: false,
+                ..Options::default()
+            },
+        )
+        .unwrap_err();
+        assert_eq!(error.code, "unsupported");
+        if expected == Support::DetectOnly {
             let error = unpack(
                 &input,
                 &Options {
-                    allow_recovery: recover,
+                    allow_recovery: true,
                     ..Options::default()
                 },
             )
@@ -159,15 +168,10 @@ fn existing_aspack_sample_remains_available_as_limited_recovery() {
     let found = detect(&input).unwrap().unwrap();
     assert_eq!(found.name, "ASPack");
     assert_eq!(found.version, 1);
-    let result = unpack(
-        &input,
-        &Options {
-            allow_recovery: true,
-            ..Options::default()
-        },
-    )
-    .unwrap();
-    assert_eq!(Pe::parse(&result.data).unwrap().entry, 0x1b808);
+    assert_eq!(found.support, Support::Unpack);
+    let result = unpack(&input, &Options::default()).unwrap();
+    assert_eq!(Pe::parse(&result.data).unwrap().entry, 0x487bc);
+    assert!(detect(&result.data).unwrap().is_none());
     assert!(!result.warnings.is_empty());
 }
 
