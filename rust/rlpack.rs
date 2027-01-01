@@ -252,37 +252,37 @@ pub fn unpack(data: &[u8], max_size: usize) -> Result<Vec<u8>> {
         decoded.push((dst_rva, buf));
     }
 
-    // For RLPack 1.5 (LZMA1), apply E8/E9 unfilter, restore stolen instructions,
-    // and statically reconstruct the hashed Import Directory when host DLLs exist.
+    // Apply E8/E9 unfilter, restore stolen instructions (v1.5), and statically
+    // reconstruct the hashed Import Directory when host DLLs exist (both v1.41 & v1.5).
     let mut rebuilt_imports: Option<(u32, u32)> = None;
-    if layout.codec == StubCodec::Lzma1 {
-        let image_base = u32::try_from(pe.image_base).unwrap_or(0x0040_0000);
-        // 1. Undo RLPack's E8/E9 call/jmp filter on the code section.
-        if let Some((_, code_buf)) = decoded.iter_mut().find(|(rva, _)| *rva == min_dst_rva) {
-            unfilter_rlpack_e8e9(code_buf);
-            // If `min_dst_rva` starts with `push 0; call rel32` (WinMain stub), use it as real OEP.
-            if code_buf.len() >= 7
-                && code_buf[0] == 0x6a
-                && code_buf[1] == 0x00
-                && code_buf[2] == 0xe8
-            {
-                oep = min_dst_rva;
-            }
+    let image_base = u32::try_from(pe.image_base).unwrap_or(0x0040_0000);
+    // 1. Undo RLPack's E8/E9 call/jmp filter on the code section.
+    if let Some((_, code_buf)) = decoded.iter_mut().find(|(rva, _)| *rva == min_dst_rva) {
+        unfilter_rlpack_e8e9(code_buf);
+        // If `min_dst_rva` starts with `push 0; call rel32` (WinMain stub), use it as real OEP.
+        if code_buf.len() >= 7 && code_buf[0] == 0x6a && code_buf[1] == 0x00 && code_buf[2] == 0xe8
+        {
+            oep = min_dst_rva;
         }
-        // 2. Restore stolen/emulated instructions from `[ebp + 0x67a6]`.
-        if let Ok(api_tbl_rva) = u32le(&inner_stub, 0x67a6usize.saturating_sub(0x0bc0)) {
-            if api_tbl_rva != 0 {
-                if let Ok(api_off) = pe.offset(api_tbl_rva) {
-                    if let Ok(api_tbl) = lzma_decode_rlpack(&data[api_off..], 0x10_000) {
-                        restore_stolen_instructions(&mut decoded, &api_tbl, image_base);
-                    }
-                }
-            }
-        }
-        // 3. Decrypt, decompress, resolve API hashes, and write a standard Import Directory.
-        if let Ok(stub_off) = pe.offset(layout.stub_rva) {
-            rebuilt_imports = rebuild_rlpack_imports(&data[stub_off..], &inner_stub, &mut decoded);
-        }
+    }
+    // 2. For RLPack 1.5 (LZMA1), restore stolen/emulated instructions from `[ebp + 0x67a6]`.
+    if layout.codec == StubCodec::Lzma1
+        && let Ok(api_tbl_rva) = u32le(&inner_stub, 0x67a6usize.saturating_sub(0x0bc0))
+        && api_tbl_rva != 0
+        && let Ok(api_off) = pe.offset(api_tbl_rva)
+        && let Ok(api_tbl) = lzma_decode_rlpack(&data[api_off..], 0x10_000)
+    {
+        restore_stolen_instructions(&mut decoded, &api_tbl, image_base);
+    }
+    // 3. Decrypt, decompress, resolve API hashes, and write a standard Import Directory.
+    if let Ok(stub_off) = pe.offset(layout.stub_rva) {
+        rebuilt_imports = rebuild_rlpack_imports(
+            layout.codec,
+            &data[stub_off..],
+            &inner_stub,
+            table_off,
+            &mut decoded,
+        );
     }
 
     // Build a clean PE image:
@@ -571,6 +571,7 @@ fn restore_stolen_instructions(decoded: &mut [(u32, Vec<u8>)], api_tbl: &[u8], i
     }
 }
 
+#[cfg(windows)]
 fn rlpack_api_hash(name: &[u8]) -> u32 {
     let mut h = 0u32;
     for &b in name {
@@ -624,34 +625,51 @@ fn load_system_dll_exports(_dll_name: &str) -> Option<std::collections::HashMap<
 /// Decrypt, decompress, resolve hashed APIs, and write a standard PE32 Import Directory
 /// into the section holding the original IAT thunks.
 fn rebuild_rlpack_imports(
+    codec: StubCodec,
     outer_stub: &[u8],
     inner_stub: &[u8],
+    table_off: usize,
     decoded: &mut [(u32, Vec<u8>)],
 ) -> Option<(u32, u32)> {
-    // 1. Key = rolling hash of first 0x3a1 bytes of outer stub.
+    let (key_len, iat_len_off, mask) = match codec {
+        StubCodec::Lzma1 => {
+            let mut m = 0u32;
+            let m_start = 0x506ausize.checked_sub(0x0bc0)?;
+            let m_end = 0x5403usize.checked_sub(0x0bc0)?;
+            for &b in inner_stub.get(m_start..m_end)? {
+                m ^= u32::from(b);
+                m = m.rotate_left(7);
+            }
+            (0x3a1usize, 0x64c3usize, m)
+        }
+        StubCodec::Aplib => {
+            // Find `pushad; lea eax, [ebp-6]; mov ecx, <key_len>` inside the inner stub.
+            let dec_pos = memchr::memmem::find(inner_stub, &[0x60, 0x8d, 0x45, 0xfa, 0xb9])?;
+            let klen = u32le(inner_stub, dec_pos + 5).ok()? as usize;
+            // In RLPack 1.41, compressed IAT length sits at `table_off + 0x30` (after section pairs + sentinel + api count).
+            (klen, table_off.checked_add(0x30)?, 0u32)
+        }
+    };
+
+    // 1. Key = rolling hash of first `key_len` bytes of outer stub.
     let mut key = 0u32;
-    for &b in outer_stub.get(..0x3a1)? {
+    for &b in outer_stub.get(..key_len)? {
         key = key.rotate_left(7);
         key ^= u32::from(b);
     }
-    let iat_len = u32le(inner_stub, 0x64c3).ok()? as usize;
+    let iat_len = u32le(inner_stub, iat_len_off).ok()? as usize;
+    let enc_start = iat_len_off.checked_add(4)?;
     let mut enc = inner_stub
-        .get(0x64c7..0x64c7usize.checked_add(iat_len)?)?
+        .get(enc_start..enc_start.checked_add(iat_len)?)?
         .to_vec();
     for b in &mut enc {
         *b ^= key as u8;
         key = key.rotate_left(3);
     }
-    let iat = lzma_decode_rlpack(&enc, 0x10_000).ok()?;
-
-    // 2. Mask = rolling hash of inner_stub[0x506a-0xbc0 .. 0x5403-0xbc0].
-    let mut mask = 0u32;
-    let m_start = 0x506ausize.checked_sub(0x0bc0)?;
-    let m_end = 0x5403usize.checked_sub(0x0bc0)?;
-    for &b in inner_stub.get(m_start..m_end)? {
-        mask ^= u32::from(b);
-        mask = mask.rotate_left(7);
-    }
+    let iat = match codec {
+        StubCodec::Lzma1 => lzma_decode_rlpack(&enc, 0x10_000).ok()?,
+        StubCodec::Aplib => aplib::decompress_stream(&enc, 0x10_000).ok()?.0,
+    };
 
     // 3. Parse DLL list until 0x01 sentinel.
     let mut pos = 0usize;
